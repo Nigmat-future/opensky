@@ -1,0 +1,412 @@
+name: Sync and release styles build
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Upstream tag to sync and build (e.g. v0.9.11). Leave blank for latest.
+        required: false
+        type: string
+      force_rebuild:
+        description: Rebuild and update the fork release even if it already exists
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-styles-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'Nigmat-future/opensky'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_build: ${{ steps.discover.outputs.should_build }}
+      tag: ${{ steps.discover.outputs.tag }}
+      version: ${{ steps.discover.outputs.version }}
+    steps:
+      - name: Discover latest upstream release with Windows assets
+        id: discover
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild }}
+          FORK_REPO: ${{ github.repository }}
+        run: |
+          node <<'EOF'
+          const fs = require("node:fs");
+          const { execFileSync } = require("node:child_process");
+
+          const upstreamRepo = "saadkamal/opensky";
+          const forkRepo = process.env.FORK_REPO;
+          const requestedTag = (process.env.INPUT_TAG || "").trim();
+          const forceRebuild = process.env.FORCE_REBUILD === "true";
+          const tagRe = /^v(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+
+          function ghApi(endpoint) {
+            return JSON.parse(
+              execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
+            );
+          }
+
+          function compareSemver(a, b) {
+            const pa = a.split(".").map(Number);
+            const pb = b.split(".").map(Number);
+            for (let i = 0; i < 3; i++) {
+              if (pa[i] !== pb[i]) return pa[i] - pb[i];
+            }
+            return 0;
+          }
+
+          function hasUploaded(release, name) {
+            return (
+              Array.isArray(release.assets) &&
+              release.assets.some(
+                (a) => a && a.state === "uploaded" && a.name === name,
+              )
+            );
+          }
+
+          function setOut(key, val) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${val}\n`);
+          }
+
+          let target;
+          if (requestedTag) {
+            if (!tagRe.test(requestedTag)) {
+              throw new Error(`Invalid tag format: ${requestedTag}`);
+            }
+            target = ghApi(`repos/${upstreamRepo}/releases/tags/${requestedTag}`);
+            const ver = target.tag_name.slice(1);
+            if (!hasUploaded(target, `Opensky-${ver}-win-x64.zip`)) {
+              throw new Error(
+                `Upstream release ${requestedTag} does not have Opensky-${ver}-win-x64.zip uploaded yet.`,
+              );
+            }
+          } else {
+            const releases = ghApi(
+              `repos/${upstreamRepo}/releases?per_page=30`,
+            );
+            const candidates = releases
+              .filter(
+                (r) =>
+                  r &&
+                  !r.draft &&
+                  !r.prerelease &&
+                  typeof r.tag_name === "string" &&
+                  tagRe.test(r.tag_name) &&
+                  hasUploaded(r, `Opensky-${r.tag_name.slice(1)}-win-x64.zip`),
+              )
+              .sort((a, b) =>
+                compareSemver(b.tag_name.slice(1), a.tag_name.slice(1)),
+              );
+            target = candidates[0];
+            if (!target) {
+              throw new Error(
+                `No stable upstream release with win-x64.zip found in ${upstreamRepo}.`,
+              );
+            }
+          }
+
+          const tag = target.tag_name;
+          const version = tag.slice(1);
+          const setupName = `Opensky-${version}-win-x64-Setup.exe`;
+
+          let alreadyPublished = false;
+          try {
+            const existing = ghApi(
+              `repos/${forkRepo}/releases/tags/${tag}`,
+            );
+            alreadyPublished =
+              !existing.draft &&
+              hasUploaded(existing, setupName) &&
+              hasUploaded(existing, "latest.yml");
+          } catch {
+            alreadyPublished = false;
+          }
+
+          const shouldBuild = forceRebuild || !alreadyPublished;
+          console.log(
+            JSON.stringify({
+              upstreamTag: tag,
+              alreadyPublished,
+              forceRebuild,
+              shouldBuild,
+            }),
+          );
+          setOut("tag", tag);
+          setOut("version", version);
+          setOut("should_build", shouldBuild ? "true" : "false");
+
+          if (!shouldBuild && process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(
+              process.env.GITHUB_STEP_SUMMARY,
+              `Up to date: \`${forkRepo}\` already has release \`${tag}\` with \`${setupName}\` and \`latest.yml\`.\n`,
+            );
+          }
+          EOF
+
+  build-and-release:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      VERSION: ${{ needs.check.outputs.version }}
+      FORCE_REBUILD: ${{ inputs.force_rebuild }}
+      FORK_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: styles-release
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Sync and merge upstream release tag
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch --no-tags https://github.com/saadkamal/opensky.git "refs/tags/${TAG}:refs/upstream-tags/${TAG}"
+
+          if git merge-base --is-ancestor "refs/upstream-tags/${TAG}" HEAD; then
+            echo "Upstream ${TAG} is already merged into styles-release."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Merging upstream ${TAG} into styles-release..."
+            if ! git merge --no-commit --no-ff "refs/upstream-tags/${TAG}"; then
+              NON_WF_CONFLICTS=$(git diff --name-only --diff-filter=U | grep -v '^\.github/workflows/' || true)
+              if [[ -n "$NON_WF_CONFLICTS" ]]; then
+                {
+                  echo "## Merge conflict on ${TAG}"
+                  echo ""
+                  echo "Automatic merge of upstream \`${TAG}\` into \`styles-release\` failed. No release was published."
+                  echo ""
+                  echo "Conflicted files:"
+                  printf '%s\n' "$NON_WF_CONFLICTS" | sed 's/^/- /'
+                } >> "$GITHUB_STEP_SUMMARY"
+                git merge --abort || true
+                exit 1
+              fi
+            fi
+            # Keep the fork's .github/workflows untouched so GITHUB_TOKEN can always push.
+            git rm -rf --ignore-unmatch .github/workflows >/dev/null 2>&1 || true
+            git checkout HEAD -- .github/workflows
+            git commit --no-edit -m "Merge upstream Opensky ${TAG} into styles-release"
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify fork updater and styles configuration
+        shell: bash
+        run: |
+          node <<'EOF'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          assert.equal(pkg.version, process.env.VERSION, "package.json version must match release tag");
+          assert.equal(
+            pkg.build?.publish?.url,
+            `https://github.com/${process.env.FORK_REPO}/releases/latest/download/`,
+            "build.publish.url must point to fork",
+          );
+          assert.equal(
+            pkg.build?.publish?.publisherName,
+            undefined,
+            "build.publish.publisherName must be omitted for unsigned fork auto-updates",
+          );
+
+          const updates = fs.readFileSync("app/updates.js", "utf8");
+          assert.ok(
+            updates.includes(`const repository = "${process.env.FORK_REPO}";`),
+            "app/updates.js must point to fork repository",
+          );
+          assert.ok(fs.existsSync("app/style.js"), "styles module must exist");
+          console.log("Fork updater and styles invariants verified.");
+          EOF
+
+      - name: Install dependencies and run tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/check-lockfile.js
+          npm ci --ignore-scripts
+          npm run check
+
+      - name: Fetch verified speech, vision and controls binaries from upstream release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $base = "https://github.com/saadkamal/opensky/releases/download/$env:TAG"
+          $zipName = "Opensky-$env:VERSION-win-x64.zip"
+          $work = Join-Path $env:RUNNER_TEMP "upstream-win"
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+          $sumsPath = Join-Path $work "SHA256SUMS"
+          $zipPath = Join-Path $work $zipName
+
+          Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile $sumsPath
+          Invoke-WebRequest -Uri "$base/$zipName" -OutFile $zipPath
+
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash
+          $sums = Get-Content -LiteralPath $sumsPath
+          $matched = $sums | Where-Object { $_ -imatch "^$hash\s+$([regex]::Escape($zipName))$" }
+          if (-not $matched) {
+            throw "SHA-256 mismatch for upstream $zipName (got $hash)"
+          }
+          Write-Host "Verified upstream $zipName SHA-256 $hash"
+
+          $extracted = Join-Path $work "extracted"
+          Expand-Archive -LiteralPath $zipPath -DestinationPath $extracted -Force
+
+          foreach ($pair in @(
+            @("whisper", "vendor\whisper\win-x64"),
+            @("llama", "vendor\llama\win-x64"),
+            @("controls", "vendor\controls\win-x64")
+          )) {
+            $src = Join-Path $extracted "resources\$($pair[0])"
+            $dst = $pair[1]
+            if (-not (Test-Path -LiteralPath $src)) {
+              throw "Missing upstream resource directory: $src"
+            }
+            New-Item -ItemType Directory -Force -Path $dst | Out-Null
+            Copy-Item -Path (Join-Path $src "*") -Destination $dst -Recurse -Force
+          }
+
+      - name: Build Windows installer and updater manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npx electron-builder --win nsis --x64 --publish never
+
+      - name: Verify packaged app, updater manifest and SHA-512 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          node scripts/verify-package.js dist\win-unpacked\resources "$env:TAG"
+
+          $appUpdate = Get-Content -LiteralPath dist\win-unpacked\resources\app-update.yml -Raw
+          if ($appUpdate -notmatch [regex]::Escape($env:FORK_REPO)) {
+            throw "app-update.yml does not point to $env:FORK_REPO"
+          }
+          if ($appUpdate -match "publisherName") {
+            throw "app-update.yml unexpectedly contains publisherName"
+          }
+
+          node -e '
+          const assert = require("node:assert/strict");
+          const crypto = require("node:crypto");
+          const fs = require("node:fs");
+          const { findUpdate, verifyManifest } = require("./app/updates");
+
+          const version = process.env.VERSION;
+          const exeName = `Opensky-${version}-win-x64-Setup.exe`;
+          const exePath = `dist/${exeName}`;
+          const latestPath = "dist/latest.yml";
+
+          assert.ok(fs.existsSync(exePath), `Missing ${exePath}`);
+          assert.ok(fs.existsSync(latestPath), `Missing ${latestPath}`);
+
+          const exeBuf = fs.readFileSync(exePath);
+          const expectedSha512 = crypto.createHash("sha512").update(exeBuf).digest("base64");
+          const expectedSize = exeBuf.length;
+
+          const yml = fs.readFileSync(latestPath, "utf8");
+          const urlMatch = yml.match(/^\s*-\s*url:\s*(.+)$/m);
+          const shaMatch = yml.match(/^\s*sha512:\s*([A-Za-z0-9+/=]+)$/m);
+          const sizeMatch = yml.match(/^\s*size:\s*(\d+)$/m);
+          const verMatch = yml.match(/^version:\s*(.+)$/m);
+
+          assert.equal(verMatch?.[1]?.trim(), version, "latest.yml version mismatch");
+          assert.equal(urlMatch?.[1]?.trim(), exeName, "latest.yml url mismatch");
+          assert.equal(shaMatch?.[1]?.trim(), expectedSha512, "latest.yml sha512 mismatch");
+          assert.equal(Number(sizeMatch?.[1]), expectedSize, "latest.yml size mismatch");
+
+          const synthetic = [{
+            tag_name: `v${version}`,
+            draft: false,
+            prerelease: false,
+            assets: [
+              { name: exeName, state: "uploaded" },
+              { name: "latest.yml", state: "uploaded" },
+            ],
+          }];
+          const found = findUpdate(synthetic, "0.0.1", "win32", "x64");
+          assert.equal(found?.version, version);
+          assert.equal(found?.automatic, true);
+          verifyManifest(
+            {
+              version,
+              files: [{ url: exeName, sha512: expectedSha512 }],
+            },
+            found,
+          );
+          console.log("Updater manifest and self-update contract verified:", {
+            version,
+            exeName,
+            size: expectedSize,
+          });
+          '
+
+          $setup = "Opensky-$env:VERSION-win-x64-Setup.exe"
+          $lines = foreach ($name in @($setup, "latest.yml")) {
+            $h = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path dist $name)).Hash
+            "$h  $name"
+          }
+          [IO.File]::WriteAllLines((Resolve-Path dist).Path + "\SHA256SUMS", $lines)
+
+      - name: Push merged branch and publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGED: ${{ steps.merge.outputs.merged }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$MERGED" == "true" ]]; then
+            git push origin HEAD:refs/heads/styles-release
+          fi
+
+          git tag -f "$TAG" HEAD
+          git push -f origin "refs/tags/${TAG}"
+
+          SETUP="dist/Opensky-${VERSION}-win-x64-Setup.exe"
+          LATEST="dist/latest.yml"
+          SUMS="dist/SHA256SUMS"
+          NOTES="Built automatically from upstream [Opensky ${TAG}](https://github.com/saadkamal/opensky/releases/tag/${TAG}) with selectable Night / Native / Paper styles and voice startup optimizations."
+
+          if gh release view "$TAG" --repo "$FORK_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$SETUP" "$LATEST" "$SUMS" --repo "$FORK_REPO" --clobber
+            gh release edit "$TAG" --repo "$FORK_REPO" \
+              --title "Opensky ${VERSION} (Styles)" \
+              --notes "$NOTES" \
+              --latest
+          else
+            gh release create "$TAG" "$SETUP" "$LATEST" "$SUMS" \
+              --repo "$FORK_REPO" \
+              --title "Opensky ${VERSION} (Styles)" \
+              --notes "$NOTES" \
+              --latest
+          fi
+
+          {
+            echo "## Published ${TAG}"
+            echo ""
+            echo "- Release: https://github.com/${FORK_REPO}/releases/tag/${TAG}"
+            echo "- Installer: \`Opensky-${VERSION}-win-x64-Setup.exe\`"
+            echo "- Auto-updater manifest: \`latest.yml\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -51,10 +51,7 @@
     "npmRebuild": false,
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/saadkamal/opensky/releases/latest/download/",
-      "publisherName": [
-        "Monstar Lab Pte Ltd"
-      ]
+      "url": "https://github.com/Nigmat-future/opensky/releases/latest/download/"
     },
     "mac": {
       "extraResources": [
