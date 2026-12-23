@@ -33,7 +33,7 @@ Opensky’s home. Everything in daily use grows out of it and returns to it.
 | Height | 42 |
 | Width | 240 idle or pointed at, 320 typing, otherwise fitted to its words, 400 at most |
 | Corner | `sheet` |
-| Fill | `surface-top` to `surface-bottom`, edge `line` |
+| Fill | `surface-top`, edge `line` |
 | Text | `label`, cut with … only as a last resort |
 | Place | Centered at the top of the work area, 7 below the menu bar. People can drag it, and it returns there |
 
@@ -73,9 +73,9 @@ Opens in `move`. Escape closes it. Only one is ever open. If it would leave the 
 
 `canvas[data-wave]` · see `bar-listening`
 
-A mountain ridge that rises with the voice. It proves the microphone works, so it must follow the real level. Never play a canned animation.
+A horizon that rises with the voice. It proves the microphone works, so it must follow the real level. Never play a canned animation.
 
-104 by 26 when listening, 56 wide while waiting for an answer. Three layers in white and `ice`. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
+104 by 26 when listening, 56 wide while waiting for an answer. Two lines, `accent` in front of `outline`. The ends stay on the horizon and only the middle moves. Quiet still bends a little, so it’s never mistaken for broken. Reduce Motion: the line changes height in place. It’s decorative to a screen reader, which hears “Listening”.
 
 ## Approval
 
@@ -126,7 +126,7 @@ A sheet whose first row is a 30 back button, a `heading` title and a 30 close bu
 | Width | 250 from the menu bar or tray, 216 from the Dock or taskbar |
 | Item | 32 high, 10 padding, corner `control`, text `label` |
 | Shortcut hint | `caption` in `text-3`, right aligned |
-| Selected item | `accent` with white text |
+| Selected item | `fill-hover` with `text` |
 | Top | Logo 32, “Opensky”, and its state with a colored dot |
 
 Order: the fix if something is off, Stop if busy, then Ask Opensky, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
@@ -154,33 +154,33 @@ One thing to read, one thing to do. Content arrives in `arrive`, heading first. 
 
 `#scene` · see `welcome`, `ready`
 
-Drawn in code, with no image files. Four rows of peaks, stars, mist and clouds, all from one height between 0 and 1. At 0 it’s night at the foot of the mountains. At 1 it’s daylight above the clouds. Each setup step has a height, and the view climbs to it in `climb`.
+Drawn in code, with no image files. A horizon and a disc, both from one height between 0 and 1. At 0 only a sliver of the disc shows. At 1 it stands clear of the horizon and has opened into the mark. Each setup step has a height, and the disc rises to it in `climb`. Screens with a card hide it, so the page stays quiet.
 
-A gradient behind the words keeps contrast at 4.5:1 or better at every height. Draw at 30 frames a second while moving and stop drawing when still or hidden. Reduce Motion: jump to the height. If drawing fails, a plain gradient takes its place.
+Words stand on the ground below the horizon and never on the disc. Draw while the disc moves and stop when it’s still or hidden. Reduce Motion: jump to the height. If drawing fails, plain paper takes its place.
 
 ## Altimeter
 
 `#rail` · see `mic`
 
-Shows progress without “Step 3 of 7”. Ticks down the left edge, one tall tick per step, and a needle that climbs with the sky. Passed ticks are solid white. Decorative: a screen reader hears “Step 3 of 7” from the heading’s description.
+Shows progress without “Step 3 of 7”. Ticks down the left edge, one tall tick per step, and a needle that climbs with the sky. Passed ticks are solid ink and the needle is `accent`. Decorative: a screen reader hears “Step 3 of 7” from the heading’s description.
 
 ## AI choice
 
 `.way` · see `ai`
 
-One large card with the recommendation, 1.12 times as wide as the three beside it. The large card has the brand gradient, “Best for most people” and a `title` heading. Small ones have a 26 icon, a `heading` and one `caption`. Clicking goes straight there. There’s no “select, then Continue”.
+One large card with the recommendation, 1.12 times as wide as the three beside it. The large card is `primary`, “Best for most people” and a `title` heading. Small ones have a 26 icon, a `heading` and one `caption`. Clicking goes straight there. There’s no “select, then Continue”.
 
 ## Microphone button
 
 `.micbig` · see `mic`, `off-mic`
 
-112 round, brand gradient, with a ring that spreads out every 2.2 seconds until it’s pressed. Does the same as the main button below it. Off: gray with a line through it and no ring. Reduce Motion: a still ring.
+112 round, `primary` like the main button, with a faint ring that spreads out every 3.6 seconds until it’s pressed. Does the same as the main button below it. Off: gray with a line through it and no ring. Reduce Motion: a still ring.
 
 ## Card
 
 `.card` · see `access`, `local`
 
-Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent night blue over the sky. Never put a card in a card.
+Holds rows in setup. Corner `sheet`, 24 padding at the sides, white, one step lighter than the page. Never put a card in a card.
 
 ## Key or address field
 
@@ -194,7 +194,7 @@ Recognition happens on the computer, from the start of the key. Nothing is sent 
 
 `.kc` in setup, `.caps` in Settings · see `shortcut`, `settings-shortcut`
 
-Light keys with a side you can see. Labels match the keyboard: “control” and “space” on a Mac, “Ctrl” and “Space” on Windows. They move down 11 when the real key is pressed. In setup they can also be clicked.
+Light keys with a side you can see. Labels match the keyboard: “control” and “space” on a Mac, “Ctrl” and “Space” on Windows. They move down 3 when the real key is pressed. In setup they can also be clicked.
 
 ## Permission helper
 
@@ -228,7 +228,7 @@ One chip for each thing that’s on. Something that’s off is an amber button w
 | Text | `body` 600 | `label` 600 | `label` or `caption` 600 |
 | Padding | 22 | 12 | 13 to 16 |
 
-Corner `pill`, which becomes 8 on Windows. The main button is white with `on-light` text. In daylight it’s `accent` with white text. Pressed: 97% size. Disabled: `fill` with half-strength text, and the reason is visible nearby. While working, it keeps its width and changes its words.
+Corner `pill`, which becomes 8 on Windows. The main button is `primary` with `on-primary` text. Pressed: 97% size. Disabled: `fill` with half-strength text, and the reason is visible nearby. While working, it keeps its width and changes its words.
 
 ## Text link
 
@@ -252,7 +252,7 @@ A title, an optional second line in `caption`, and a value or control on the rig
 
 `.sw`
 
-36 by 21. On is `accent`, off is gray. The knob’s position shows the state without color. Applies at once. If it can’t, it flips back and says why. `role="switch"` with the row’s title as its name.
+36 by 21. On is `primary`, off is gray. The knob’s position shows the state without color. Applies at once. If it can’t, it flips back and says why. `role="switch"` with the row’s title as its name.
 
 ## Segmented control
 
@@ -282,7 +282,7 @@ A small lock and one sentence that says who receives what. Green when it stays p
 
 `.mk` · `.mk.pt` pointer, `.mk.bx` box, `.mk.li` underline, `.mk.nu` number · see `mark-label`, `mark-numbers`
 
-Drawn over other apps, so they need to stand out on any background: `accent` with a white 2 px edge and a soft shadow.
+Drawn over other apps, so they need to stand out on any background: `mark` with a white 2 px edge and a soft shadow.
 
 | Mark | Size | Place |
 | --- | --- | --- |
@@ -299,7 +299,7 @@ They appear in 500 ms, take no clicks and are left out of Opensky’s own screen
 
 `#cur` · see `practice-1`, `bar-pointer`
 
-The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It fades in just below the first target, glides there before the click, and dips as it presses.
+The shape that opens the mark, as a pointer 34 across. In `mark` with a white edge, so nobody mistakes it for their own. It fades in just below the first target, glides there before the click, and dips as it presses.
 
 People keep their own pointer and can use it while Opensky works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
 

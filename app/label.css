@@ -141,7 +141,6 @@
 }
 .pointer path {
   fill: var(--color-mark);
-  fill-opacity: 0.82;
   stroke: var(--color-mark-edge);
   stroke-linejoin: round;
   stroke-width: 7;

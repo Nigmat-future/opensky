@@ -51,7 +51,7 @@
 }
 #menu button:hover,
 #menu button:focus-visible {
-  background: var(--color-accent);
+  background: var(--color-fill-hover);
   outline: 0;
 }
 #menu button span {

@@ -17,18 +17,18 @@ This is how Opensky looks, reads and behaves, and why. Follow it for anything a 
 
 Opensky is for people who don’t want to learn another app. They say what they want, see it happen and stay in charge.
 
-The look comes from the name. Setup is a climb: it starts at night among dark peaks and ends above the clouds in daylight. After that Opensky gets out of the way and becomes one small bar in the color of the night sky. The peaks stay as the shape of your voice while it listens.
+The look comes from the name. An open sky is a horizon and what rises above it. Setup starts with a sliver of a disc on the horizon. It rises with every step and, on the last one, opens into the mark. After that Opensky gets out of the way and becomes one small bar the color of paper. The horizon stays as the shape of your voice while it listens.
 
 ## Rules
 
 Cite these by number in reviews.
 
-1. **One main button per screen.** It’s white, sits at the bottom right and says what happens next: “Turn on microphone”, not “OK”.
+1. **One main button per screen.** It’s black, sits at the bottom right and says what happens next: “Turn on microphone”, not “OK”.
 2. **Never a dead end.** Every refusal, wrong click, lost connection and expired key has a screen that says what happened and offers the next step. Setup can always be finished.
 3. **Opensky picks, people can change it.** Show one recommendation, with “Suggested” on it. Keep the rest one level down. Nobody should have to know what a model is.
 4. **Ask only when a mistake would cost something.** Opening, finding, reading and filling in never ask. The question names the action, and the line under it shows exactly what will be sent, moved or paid. Silence means no.
 5. **Anything you can click, you can say,** except approving a payment or a deletion. Anything you can say, you can type. Any visible button can be reached with the keyboard.
-6. **Stop is always one step away** while Opensky is listening, working, recording or waiting. It’s a white circle in the same place every time.
+6. **Stop is always one step away** while Opensky is listening, working, recording or waiting. It’s a black circle in the same place every time.
 7. **Say where things go.** When a voice, screen, key or message leaves the computer, name who receives it on the same screen.
 8. **Whole rows are buttons.** If a row has a switch or a “Turn on”, clicking anywhere on it works, including the circle.
 9. **Small until needed.** The bar is 240 by 42. It grows only to show something, and shrinks back.
@@ -62,7 +62,7 @@ Write as if you’re helping a friend who is good at their job and has no intere
 
 ### Color
 
-Opensky’s own surfaces are always night blue with white text, in light mode and dark mode, so they’re easy to tell apart from the window underneath. The colors below are names in [tokens.json](design/tokens.json).
+Opensky’s own surfaces are always warm paper with ink text, in light mode and dark mode, so they’re easy to tell apart from the window underneath. There’s one color, `accent`, and it means Opensky itself: the mark, the microphone, listening. There are no gradients. The colors below are names in [tokens.json](design/tokens.json).
 
 | Use | Token |
 | --- | --- |
@@ -70,14 +70,15 @@ Opensky’s own surfaces are always night blue with white text, in light mode an
 | Bar, sheets and menus | `surface-top` to `surface-bottom`, top to bottom |
 | Fields set into a surface | `well` |
 | Quiet buttons and their hover | `fill`, `fill-hover` |
-| The main button | `primary` with `on-light` text |
-| Switches that are on, a selected menu item, marks on the screen | `accent` |
+| The main button, a switch that’s on, the recommended choice | `primary` with `on-primary` text |
+| The mark, the microphone button in the bar | `accent` with `on-accent` |
+| Marks and the pointer, drawn over other apps | `mark`, with `mark-edge` and `mark-text` |
 | Listening, and the field you’re typing in | `ice` |
 | It worked | `ok` with a tick |
 | It needs you | `warn` with a dash |
 | Recording or destroying | `stop`, always with words |
 
-`sky` and `indigo` belong to the logo, the microphone button and glows. Never put small words on `sky`.
+`sky` is the signal on dark pieces, such as the icon in the recommended choice. `indigo` is the microphone button under the pointer. Never put small words on `sky`.
 
 Red is rare on purpose. If something is merely off, it’s amber and there’s a way to turn it on.
 
@@ -87,23 +88,23 @@ Use the system font: San Francisco on a Mac, Segoe UI on Windows, the desktop’
 
 | Token | Size | Weight | Used for |
 | --- | --- | --- | --- |
-| `display` | 36 | 640 | One heading per setup screen |
-| `title` | 26 | 640 | Practice, the recommended choice |
-| `heading` | 17 | 630 | Headings in sheets and cards |
+| `display` | 36 | 600 | One heading per setup screen |
+| `title` | 26 | 600 | Practice, the recommended choice |
+| `heading` | 17 | 600 | Headings in sheets and cards |
 | `lead` | 16 | 400 | The sentence under a display heading |
 | `body` | 15 | 400 | Cards in setup |
 | `label` | 14 | 400, 600 on buttons | Bar, sheets, settings, menus |
 | `caption` | 13 | 400 | Second lines. The smallest allowed |
 
-Headings tighten slightly (−0.012 to −0.026 em). Numbers that change or line up use tabular figures. Keys and addresses use the system monospace font.
+Weights are 400, 500 and 600. Windows has two cuts of Segoe UI: Text for small sizes and Display for headings. Large headings tighten by 0.02 em, except in Chinese, Japanese and Korean. Numbers that change or line up use tabular figures. Keys and addresses use the system monospace font.
 
 ### Space, corners and depth
 
 Space in steps of 4: `4, 8, 12, 16, 20, 24, 40`. Text in setup starts 72 px from the left. Text in a sheet starts 16 px in.
 
-Corners get smaller as things nest: window 24, sheet 22, card 20, tile 14, control 10. Windows and Linux use tighter corners (8, 12, 8, 8, 6), set by the `.win` class. Don’t write platform corners by hand.
+Corners get smaller as things nest: window 24, sheet 22, card 20, tile 14, control 10. Windows and Linux use tighter corners (8, 8, 8, 8, 6), set by the `.win` class. Don’t write platform corners by hand.
 
-Opensky’s surfaces have a 1 px light edge and one soft shadow below. Nothing inside a surface has its own shadow except the main button and key caps.
+Opensky’s surfaces have a 1 px edge and one soft shadow below. Nothing inside a surface has its own shadow except key caps. On Windows 11, Windows draws the corners, the edge and the shadow of every panel. [frame.js](app/frame.js) asks for them.
 
 ### Motion
 
@@ -112,15 +113,15 @@ Opensky’s surfaces have a 1 px light edge and one soft shadow below. Nothing i
 | `quick` | 200 ms | Hover, press, a menu opening |
 | `move` | 400 ms | The bar changing width, a switch |
 | `arrive` | 700 ms | A setup screen arriving, 70 ms between parts |
-| `climb` | 1400 ms | The altimeter and the sky between steps |
+| `climb` | 1400 ms | The altimeter and the horizon between steps |
 
 Everything uses `ease-out`: it starts fast and settles. Nothing bounces, spins for decoration or delays a click. Motion always explains something: where the bar went, how far you’ve climbed, what Opensky pressed.
 
-With Reduce Motion on, things appear in place, the sky doesn’t move, and the voice shape shows level without travelling.
+With Reduce Motion on, things appear in place, the disc doesn’t travel, and the voice shape shows level without travelling.
 
 ### Icons
 
-Draw icons on a 24 px grid with a 1.8 px rounded line and no fill. Always pair an icon with words, except for these five: microphone, stop, back, close and settings. Those still need an accessible name.
+Draw icons on a 24 px grid with a rounded line and no fill. The line is 1.5 px at every size. Always pair an icon with words, except for these five: microphone, stop, back, close and settings. Those still need an accessible name.
 
 ## Accessibility
 
@@ -130,7 +131,7 @@ A screen isn’t finished until all of this is true.
 - Tab follows reading order. Return presses the main button, except in an approval, where focus starts on the way out. Escape closes the top layer, and during a task it stops Opensky.
 - Changes of state are announced politely: “Listening”, “Working”, “Done”, the question, the reply. Progress isn’t announced more than once every few seconds.
 - Click targets are at least 30 px high in the bar and 38 px in setup.
-- Reduce Transparency and Increase Contrast swap the gradient for `surface-solid` and remove blur.
+- Reduce Transparency and Increase Contrast swap the surface for `surface-solid` and remove blur.
 - At 200% text size, sheets grow downward and scroll. Nothing is cut off.
 - Dragging always has another way. In the permission step, people can press Return on the tile.
 - Sound is never the only signal.

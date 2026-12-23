@@ -1,28 +1,6 @@
-// The voice shape: a mountain ridge that rises with the real microphone level.
-const hash = (n) => {
-  const s = Math.sin(n * 127.1) * 43758.5453;
-  return s - Math.floor(s);
-};
-const noise = (x) => {
-  const i = Math.floor(x);
-  const f = x - i;
-  const u = f * f * (3 - 2 * f);
-  return hash(i) * (1 - u) + hash(i + 1) * u;
-};
-function ridge(x, seed) {
-  let value = 0;
-  let size = 0.56;
-  let rate = 1;
-  for (let octave = 0; octave < 6; octave++) {
-    value +=
-      size * (1 - Math.abs(2 * noise(x * rate + seed + octave * 17) - 1));
-    size *= 0.46;
-    rate *= 2.07;
-  }
-  return value;
-}
+// The voice shape: a horizon that rises with the real microphone level.
 function drawWave(canvas, level, time) {
-  const ratio = Math.min(2, devicePixelRatio) || 1;
+  const ratio = Math.min(3, devicePixelRatio) || 1;
   const { clientWidth: width, clientHeight: height } = canvas;
   if (!width) return;
   if (canvas.width !== Math.round(width * ratio)) {
@@ -33,26 +11,30 @@ function drawWave(canvas, level, time) {
   const style = getComputedStyle(canvas);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
-  const base = height - 1.5;
-  for (const [name, alpha, pace, stretch] of [
-    ["--color-ice", 0.35, 1.7, 1.12],
-    ["--color-text", 0.95, 1, 0.85],
+  context.lineCap = context.lineJoin = "round";
+  const base = height * 0.74;
+  // Quiet still bends a little, so it is never mistaken for broken.
+  const tall = height * (0.07 + level * 0.56);
+  for (const [name, alpha, pace, share] of [
+    ["--color-outline", 0.55, 0.62, 0.55],
+    ["--color-accent", 1, 1, 1],
   ]) {
     context.beginPath();
-    context.moveTo(0, base);
-    for (let x = 0; x <= width; x += 2) {
-      const edge = Math.sin((Math.PI * x) / width);
-      const peak = ridge((x / width) * 4.5 + time / (900 * pace), 5 + pace * 9);
-      context.lineTo(
-        x,
-        base - edge * (2 + peak * (4 + level * 19) * (height / 26)) * stretch,
-      );
+    for (let x = 1; x <= width - 1; x += 1) {
+      const at = x / width;
+      // The ends stay on the horizon. Only the middle moves.
+      const edge = Math.sin(Math.PI * at) ** 2;
+      const turn = time / (420 / pace);
+      const wave =
+        0.6 +
+        0.28 * Math.sin(at * 9.4 - turn) +
+        0.2 * Math.sin(at * 17 + turn * 1.3);
+      context.lineTo(x, base - edge * wave * tall * share);
     }
-    context.lineTo(width, base);
-    context.closePath();
     context.globalAlpha = alpha;
-    context.fillStyle = style.getPropertyValue(name);
-    context.fill();
+    context.lineWidth = 1.75;
+    context.strokeStyle = style.getPropertyValue(name);
+    context.stroke();
   }
   context.globalAlpha = 1;
 }
@@ -91,12 +73,11 @@ function measureAudio(bytes) {
   let power = 0;
   for (let i = 0; i < count; i++) power += view.getInt16(2 * i, true) ** 2;
   const mean = count ? power / count : 0;
-  // Speech sits between about -50 and -15 dB. Map that range to the ridge.
+  // Speech sits between about -50 and -15 dB. Map that range to the horizon.
   const db = 10 * Math.log10(mean / 2 ** 30 + 1e-9);
   return { mean, level: Math.max(0, Math.min(1, (db + 52) / 36)) };
 }
 function loudness(bytes) {
   return measureAudio(bytes).level;
 }
-if (typeof module !== "undefined")
-  module.exports = { loudness, measureAudio, ridge };
+if (typeof module !== "undefined") module.exports = { loudness, measureAudio };
