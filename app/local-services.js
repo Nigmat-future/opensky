@@ -143,6 +143,17 @@ async function ready(name, request = fetch, signal) {
     );
   }
 }
+// Gets speech recognition ready for a client that listens on this computer. If
+// the packaged server worked before and only rested, it starts again while the
+// person already speaks. transcribe() waits for it, so no word gets lost.
+async function hearReady(client) {
+  const again = packaged?.proven;
+  const started = ready("whisper", client.request);
+  if (!again) return started;
+  started.catch((error) => {
+    if (!client.closed) client.voiceFailed?.(error);
+  });
+}
 // Only probe metadata when someone asks for a local recommendation. Listing
 // tags alone cannot tell us whether a model is installed and vision-capable.
 async function localSetup(request = fetch) {
@@ -237,6 +248,7 @@ function timeoutError(error, signal, ms, text, tr) {
   });
 }
 const whisperTimeout = 30000;
+const fullWindow = 1500;
 // Whisper normally encodes up to 30 seconds, even for a short command.
 // Keep the whole clip plus at least 512 positions of padding on slower
 // machines. Only shorten the bundled server's window for our mono PCM16.
@@ -256,9 +268,18 @@ function speechWindow(audio) {
     return;
   // One position per 20 ms at 16 kHz.
   const positions = Math.max(1024, Math.ceil((audio.length - 44) / 640) + 512);
-  if (positions < 1500) return String(positions);
+  if (positions < fullWindow) return String(positions);
 }
-async function transcribe(wav, request, signal, language, tr) {
+async function transcribe(...args) {
+  // It mustn't rest before this clip is done.
+  const release = packaged?.hold?.();
+  try {
+    return await read(...args);
+  } finally {
+    release?.();
+  }
+}
+async function read(wav, request, signal, language, tr) {
   const token = whisperLanguage(language);
   if (!token)
     throw Error(
@@ -272,10 +293,8 @@ async function transcribe(wav, request, signal, language, tr) {
   const audio = Buffer.from(wav.split(",")[1], "base64");
   const form = new FormData();
   form.append("file", new Blob([audio], { type: "audio/wav" }), "command.wav");
-  if (server?.inferenceMs >= 300) {
-    const size = speechWindow(audio);
-    if (size) form.append("audio_ctx", size);
-  }
+  const size = server?.inferenceMs >= 300 ? speechWindow(audio) : undefined;
+  if (size) form.append("audio_ctx", size);
   form.append("response_format", "json");
   form.append("temperature", "0");
   form.append("language", token);
@@ -323,7 +342,11 @@ async function transcribe(wav, request, signal, language, tr) {
   if (requestSignal.aborted) throw timeout(requestSignal.reason);
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
-  if (server) server.inferenceMs = performance.now() - started;
+  // Compare clips by what a full window would have taken. Otherwise a shorter
+  // window looks like a faster PC, and the next clip gets the slow one.
+  if (server)
+    server.inferenceMs =
+      (performance.now() - started) * (size ? fullWindow / size : 1);
   const trimmed = cleanTranscript(text, language);
   if (hint && hint.replace(/[.。]+$/u, "") === trimmed) return "";
   return /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
@@ -340,6 +363,7 @@ module.exports = {
   endpoint,
   localModel,
   ready,
+  hearReady,
   whisperReady,
   discover,
   localSetup,

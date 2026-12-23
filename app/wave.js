@@ -117,7 +117,7 @@ function drawWave(canvas, level, time) {
 class Wave {
   constructor(canvas) {
     this.canvas = canvas;
-    this.level = this.target = 0;
+    this.level = this.target = this.last = 0;
     this.still = matchMedia("(prefers-reduced-motion: reduce)");
   }
   set(level) {
@@ -126,9 +126,15 @@ class Wave {
   start() {
     if (this.frame) return;
     const step = (time) => {
-      this.level += (this.target - this.level) * 0.22;
-      drawWave(this.canvas, this.level, this.still.matches ? 0 : time);
       this.frame = requestAnimationFrame(step);
+      // 30 frames a second is enough for a shape this small.
+      const since = time - this.last;
+      if (since <= 30) return;
+      this.last = time;
+      // Follow the voice equally fast on every display.
+      const share = 1 - 0.78 ** (Math.min(since, 100) / (1000 / 60));
+      this.level += (this.target - this.level) * share;
+      drawWave(this.canvas, this.level, this.still.matches ? 0 : time);
     };
     this.frame = requestAnimationFrame(step);
   }
@@ -156,4 +162,4 @@ function loudness(bytes) {
   return measureAudio(bytes).level;
 }
 if (typeof module !== "undefined")
-  module.exports = { loudness, measureAudio, ridge };
+  module.exports = { Wave, loudness, measureAudio, ridge };

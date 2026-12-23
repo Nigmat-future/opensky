@@ -1,6 +1,6 @@
 const ChatCompletions = require("./chat-completions");
 const { complete } = require("./complete");
-const { ready, transcribe } = require("./local-services");
+const { hearReady, transcribe } = require("./local-services");
 const { normalizeBaseUrl, chatCompletionsPath } = require("./gateway-url");
 const { validModel, hasCapability } = require("./providers");
 
@@ -41,7 +41,7 @@ class WhisperGateway extends ChatCompletions {
     );
   }
   voiceReady() {
-    return ready("whisper", this.request);
+    return hearReady(this);
   }
 }
 class Vercel extends WhisperGateway {

@@ -10,6 +10,7 @@ const { Access } = require("../app/controls/platform");
 const { createKeys } = require("../app/controls/windows");
 const visibility = require("../app/visibility");
 const { Subscription } = require("../app/codex");
+const { WhisperUnavailable } = require("../app/local-services");
 const { windowsApps, openWindowsApp } = require("../app/windows-apps");
 
 // Run the real request, review and input code on a simulated Windows desktop.
@@ -28,6 +29,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
     sent: [],
     opened: [],
     ended: [],
+    released: 0, // How often the bar was asked to let go of the screen.
     marks: [],
   };
   const events = [];
@@ -127,6 +129,7 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           state.ended.push({ ...data.notice, ...data });
           state.onEnd?.();
         }
+        if (name === "release") state.released++;
         if (name === "media" && state.picture)
           ipcMain.emit(
             "result",
@@ -316,6 +319,12 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           await guard.observe(frame);
         },
         listen: (automatic = false) => startListening(epoch, automatic),
+        // What a launch does before the bar opens.
+        launch(settings, server) {
+          config = settings;
+          whisper = server;
+          readyVoice();
+        },
         chatVoice(client) {
           config.provider = "chatgpt";
           Object.assign(live, client);
@@ -326,6 +335,11 @@ function desktop(t, { locale = "en", gap = 8, access } = {}) {
           config.provider = "here";
           visibility = new Visibility(bar);
           return connect();
+        },
+        // OpenAI Realtime hears the person, and gets pictures per request.
+        liveAudio() {
+          config.provider = "api";
+          return live;
         },
         liveVideo() {
           live = null;
@@ -1911,6 +1925,73 @@ async function spokenRequest(t, desk = desktop(t)) {
   return { desk, client, push };
 }
 
+test("a launch gets Whisper ready only if opening the bar would use it", (t) => {
+  const ready = {
+    provider: "chatgpt",
+    onboarded: true,
+    localVoice: true,
+  };
+  for (const [change, starts] of [
+    [{}, true],
+    [{ autoListen: true }, true],
+    [{ autoListen: false }, false],
+    [{ voice: false }, false],
+    [{ onboarded: false }, false],
+    [{ oneWindow: true }, false],
+    [{ provider: undefined }, false],
+    // ChatGPT or a live conversation would hear the person directly.
+    [{ localVoice: false }, false],
+    [{ provider: "gemini" }, false],
+  ]) {
+    const desk = desktop(t);
+    let started = 0;
+    const server = {
+      // Nobody hears about a failure before they use voice.
+      start: () => Promise.reject(Error("spawn EACCES " + ++started)),
+    };
+    const config = { ...ready, ...change };
+    desk.api.launch(config, server);
+    assert.equal(started, starts ? 1 : 0, JSON.stringify(change));
+    desk.api.launch(config, { ...server, incomplete: true });
+    assert.equal(started, starts ? 1 : 0);
+    assert.equal(desk.api.voice, false);
+    assert.deepEqual(desk.ended, []);
+  }
+});
+
+test("a speech server that can't start again ends voice and offers a way on", async (t) => {
+  const { desk, client } = await spokenRequest(t);
+  assert.equal(desk.api.voice, true);
+  client.voiceFailed(new WhisperUnavailable("Voice couldn’t start."));
+  assert.equal(desk.api.voice, false);
+  assert.equal(client.closed, true);
+  const [notice] = desk.ended;
+  assert.equal(notice.title, "Voice couldn’t start");
+  assert.equal(notice.left.act, "dismiss");
+  assert.equal(notice.right.act, "listen");
+});
+
+test("only an AI that keeps watching has the screen while Windows listens", async (t) => {
+  for (const [provider, shares] of [
+    ["localVoice", false],
+    ["liveAudio", false],
+    ["liveVideo", true],
+  ]) {
+    const desk = desktop(t);
+    const client = desk.api[provider]();
+    client.voiceReady = async () => {};
+    const session = await desk.startVoice();
+    assert.equal(session.capture, shares, provider);
+    assert.equal(desk.api.voice, true);
+    // The screen for one request goes when its answer is there. Voice stays.
+    desk.released = 0;
+    desk.api.finish("The editor.", "reply");
+    assert.equal(desk.released, shares ? 0 : 1, provider);
+    assert.equal(desk.api.voice, true);
+    desk.api.stop();
+  }
+});
+
 test("the bar leaves the picture before reviewing a spoken screenshot", async (t) => {
   const desk = desktop(t);
   const client = desk.api.localVoice();
@@ -2240,7 +2321,7 @@ test("a ChatGPT model without audio offers Voice settings instead of silently re
     });
     assert.equal(desk.api.voice, hasAudio);
     if (hasAudio) {
-      assert.equal(session.capture, true);
+      assert.equal(session.capture, false);
       assert.deepEqual(desk.ended, []);
     } else {
       assert.equal(session, undefined);

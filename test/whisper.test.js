@@ -390,3 +390,216 @@ test("a timeout changes only the next request on the same server and never resen
   await transcribe(data, read, new AbortController().signal, "en");
   assert.deepEqual(sizes, [null, null, "1024", null]);
 });
+
+test("Whisper uses more of a Windows processor with threads to spare", () => {
+  const args = (options) => {
+    const { server } = fixture(options);
+    return server.args(8178, "/secret");
+  };
+  const threads = (options) => {
+    const list = args(options);
+    // The model stays last, as a name without a folder.
+    assert.equal(list.at(-1), "ggml-base-q5_1.bin");
+    const at = list.indexOf("--threads");
+    return at < 0 ? undefined : list[at + 1];
+  };
+  // Whisper picks four itself. Never ask for more than half the processor.
+  for (const [parallelism, expected] of [
+    [2, undefined],
+    [4, undefined],
+    [8, undefined],
+    [12, "6"],
+    [16, "8"],
+    [32, "8"],
+  ])
+    assert.equal(threads({ parallelism }), expected, parallelism + " threads");
+  // A Mac uses its graphics processor.
+  assert.equal(threads({ platform: "darwin", parallelism: 16 }), undefined);
+});
+
+test("a shortened clip never makes the next one take the full window again", async (t) => {
+  t.after(() => usePackagedWhisper(null));
+  const { wave } = require("../app/speech");
+  let now = 0;
+  let full = 440;
+  t.mock.method(performance, "now", () => now);
+  const { server } = fixture({
+    request: async (url) => {
+      if (url.endsWith("/inference")) now += full;
+      return healthy(url);
+    },
+  });
+  t.after(() => server.close());
+  usePackagedWhisper(server);
+  const sizes = [];
+  const speak = () =>
+    transcribe(
+      wave(Buffer.alloc(64000, 8), 16000),
+      async (_, { body }) => {
+        const size = body.get("audio_ctx");
+        sizes.push(size);
+        // The work grows with the window.
+        now += full * (size ? size / 1500 : 1);
+        return ok({ text: "Scroll down." });
+      },
+      new AbortController().signal,
+      "en",
+    );
+  // The short clip takes 300 ms or less, but this PC didn't get faster.
+  full = 430;
+  for (let i = 0; i < 4; i++) await speak();
+  assert.deepEqual(sizes, ["1024", "1024", "1024", "1024"]);
+  // Once it really is fast, the full window is used and stays in use.
+  full = 200;
+  for (let i = 0; i < 4; i++) await speak();
+  assert.deepEqual(sizes.slice(4), ["1024", null, null, null]);
+});
+
+const minutes = (n) => n * 60000;
+test("Whisper gives its memory back after ten minutes without voice", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let listening = false;
+  const { server, launched } = fixture({ listening: () => listening });
+  t.after(() => server.close());
+  const first = await server.start();
+  t.mock.timers.tick(minutes(9));
+  // Any use starts the ten minutes again.
+  assert.equal(await server.start(), first);
+  t.mock.timers.tick(minutes(9));
+  assert(!launched[0].killed);
+  t.mock.timers.tick(minutes(1));
+  assert(launched[0].killed);
+  assert.equal(server.url, null);
+  // Its exit arrives later and changes nothing.
+  launched[0].emit("exit", null);
+  assert.notEqual(await server.start(), first);
+  assert.equal(launched.length, 2);
+  // An open microphone keeps it, however long nobody speaks.
+  listening = true;
+  t.mock.timers.tick(minutes(60));
+  assert(!launched[1].killed);
+  listening = false;
+  t.mock.timers.tick(minutes(10));
+  assert(launched[1].killed);
+});
+
+test("Whisper never stops for being idle while it starts or reads a clip", async (t) => {
+  t.after(() => usePackagedWhisper(null));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const health = Promise.withResolvers();
+  const { server, launched } = fixture({
+    request: async (url) => {
+      await health.promise;
+      return healthy(url);
+    },
+  });
+  t.after(() => server.close());
+  usePackagedWhisper(server);
+  const starting = server.start();
+  while (!launched.length) await new Promise(setImmediate);
+  t.mock.timers.tick(minutes(10));
+  assert(!launched[0].killed);
+  health.resolve();
+  await starting;
+  const reply = Promise.withResolvers();
+  const reading = transcribe(
+    wav,
+    () => reply.promise,
+    new AbortController().signal,
+    "en",
+  );
+  t.mock.timers.tick(minutes(30));
+  assert(!launched[0].killed);
+  reply.resolve(ok({ text: "Scroll down." }));
+  assert.equal(await reading, "Scroll down");
+  t.mock.timers.tick(minutes(10));
+  assert(launched[0].killed);
+  // Closing Opensky is still final.
+  server.close();
+  await assert.rejects(server.start(), /closing/);
+});
+
+test("a compatible build stays chosen after Whisper was idle", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { server, launched } = fixture();
+  t.after(() => server.close());
+  server.programs = ["whisper-server-compat.exe"];
+  await server.start();
+  t.mock.timers.tick(minutes(10));
+  await server.start();
+  assert.deepEqual(
+    launched.map((c) => c.program),
+    Array(2).fill("whisper-server-compat.exe"),
+  );
+});
+
+test("voice waits for the first start only, and a failed restart still ends it", async (t) => {
+  t.after(() => usePackagedWhisper(null));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let health = Promise.withResolvers();
+  const { server, launched } = fixture({
+    request: async (url) => {
+      await health.promise;
+      return healthy(url);
+    },
+  });
+  t.after(() => server.close());
+  usePackagedWhisper(server);
+  const failures = [];
+  const client = new LocalVision(null, {
+    partial() {},
+    voiceFailed: (error) => failures.push(error),
+  });
+  t.after(() => client.close());
+  const settled = async (promise) => {
+    let done = false;
+    promise.then(() => (done = true));
+    await new Promise(setImmediate);
+    return done;
+  };
+  const first = client.voiceReady();
+  assert.equal(await settled(first), false);
+  health.resolve();
+  await first;
+  // After a rest it starts again while the person already speaks.
+  t.mock.timers.tick(minutes(10));
+  assert(launched[0].killed);
+  health = Promise.withResolvers();
+  assert.equal(await settled(client.voiceReady()), true);
+  const reading = transcribe(wav, healthy, new AbortController().signal, "en");
+  assert.equal(await settled(reading), false);
+  health.resolve();
+  assert.equal(await reading, "Scroll down");
+  assert.equal(launched.length, 2);
+  assert.deepEqual(failures, []);
+  // If it can't, voice must not go on without anyone to hear it.
+  t.mock.timers.tick(minutes(10));
+  server.spawn = () => {
+    throw Error("spawn EACCES");
+  };
+  await client.voiceReady();
+  while (!failures.length) await new Promise(setImmediate);
+  assert(failures[0] instanceof WhisperUnavailable);
+  // The next session waits for an answer again.
+  await assert.rejects(client.voiceReady(), WhisperUnavailable);
+  assert.equal(failures.length, 1);
+});
+
+test("a session that ended hears nothing about a failed restart", async (t) => {
+  t.after(() => usePackagedWhisper(null));
+  const { server } = fixture();
+  usePackagedWhisper(server);
+  const client = new LocalVision(null, {
+    voiceFailed: () => assert.fail("The session was over"),
+  });
+  await client.voiceReady();
+  server.unload();
+  server.spawn = () => {
+    throw Error("spawn EACCES");
+  };
+  await client.voiceReady();
+  client.close();
+  await assert.rejects(server.start());
+  await new Promise(setImmediate);
+  server.close();
+});

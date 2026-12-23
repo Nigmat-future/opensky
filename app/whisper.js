@@ -2,6 +2,7 @@ const childProcess = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { existsSync } = require("node:fs");
 const { createServer } = require("node:net");
+const { availableParallelism } = require("node:os");
 const { join } = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { wave } = require("./speech");
@@ -34,8 +35,8 @@ function freePort() {
   });
 }
 
-// Runs a packaged server for as long as Opensky is open. It starts on first
-// use, and a later request restarts it if it has stopped.
+// Runs a packaged server. It starts on first use, and a later request restarts
+// it if it has stopped.
 class PackagedServer {
   constructor(
     dir,
@@ -144,26 +145,90 @@ class PackagedServer {
     }
     await this.warm(url, options);
   }
-  close() {
-    this.closed = true;
+  // Ends the program and frees its memory. start() brings it back.
+  unload() {
     this.url = null;
     this.child?.stdin?.end();
     this.child?.kill();
     this.child = null;
   }
+  close() {
+    this.closed = true;
+    this.unload();
+  }
 }
 
 class WhisperServer extends PackagedServer {
+  constructor(
+    dir,
+    {
+      parallelism = availableParallelism(),
+      idle = 600_000,
+      // Whether the microphone is on, even if nobody says anything.
+      listening = () => false,
+      ...options
+    } = {},
+  ) {
+    super(dir, options);
+    Object.assign(this, { parallelism, idle, listening });
+    this.clips = 0;
+    // Whether the last start worked. Then the next one can be trusted to.
+    this.proven = false;
+  }
+  start() {
+    this.rest();
+    return super.start();
+  }
+  async launch() {
+    try {
+      const url = await super.launch();
+      this.proven = true;
+      return url;
+    } catch (error) {
+      this.proven = false;
+      throw error;
+    }
+  }
+  // From now on it isn't needed. Unless that changes, give its memory back.
+  rest() {
+    clearTimeout(this.resting);
+    if (this.closed) return;
+    this.resting = setTimeout(() => {
+      if (this.starting || this.clips || this.listening()) this.rest();
+      else this.unload();
+    }, this.idle);
+    this.resting.unref();
+  }
+  // Keeps it running while it reads a clip. Call the result afterwards.
+  hold() {
+    this.clips++;
+    return () => {
+      this.clips--;
+      this.rest();
+    };
+  }
+  close() {
+    clearTimeout(this.resting);
+    super.close();
+  }
   available() {
     return files(this.platform, this.arch).every((name) =>
       existsSync(join(this.dir, name)),
     );
+  }
+  // Whisper uses four threads unless told otherwise. A bigger processor gets
+  // through a command sooner with more. Leave half of it for everything else.
+  get threads() {
+    if (this.platform !== "win32") return [];
+    const count = Math.min(8, Math.floor(this.parallelism / 2));
+    return count > 4 ? ["--threads", String(count)] : [];
   }
   args(port, path) {
     // Use a relative model path. The server can't open one that contains
     // characters outside the Windows code page, like some account names.
     return [
       ["--host", "127.0.0.1", "--port", String(port)],
+      this.threads,
       ["--request-path", path, "--model", model],
     ].flat();
   }

@@ -303,7 +303,8 @@ for (const [id, name] of [
     await enter(false);
     assert.equal(get("go").title, "Start listening");
     await enter(true);
-    assert.deepEqual(sent, [["command", "scroll down"]]);
+    const submitted = [["warm"], ["command", "scroll down"]];
+    assert.deepEqual(sent, submitted);
     assert.equal(processors.length, 0);
 
     // A fresh Enter on the empty prompt starts listening. Holding it
@@ -311,7 +312,7 @@ for (const [id, name] of [
     await enter(false);
     await enter(true);
     assert.equal(processors.length, 1);
-    assert.deepEqual(sent, [["command", "scroll down"]]);
+    assert.deepEqual(sent, submitted);
     await enter(false);
     assert.deepEqual(sent.at(-1), ["stop"]);
   });
@@ -436,9 +437,57 @@ test("leaving an update notice settles just that check, once", async () => {
   ]);
 });
 
-test("spoken words show in the bar and never land in the typed draft", async () => {
-  const { get, sent, ui, submit } = loadBar();
+test("the bar says it is listening only once the microphone delivers sound", async (t) => {
+  const permission = Promise.withResolvers();
+  const { get, sent, ui, submit, processors, key } = loadBar({
+    getUserMedia: () => permission.promise,
+  });
+  t.after(() => ui("reset"));
+  const starting = () => {
+    assert.equal(get("wave").hidden, true);
+    assert.equal(get("words").hidden, false);
+    assert.equal(get("words").textContent, "Starting voice…");
+    assert.equal(get("live").textContent, "Starting voice…");
+    assert.equal(get("mark").hidden, false);
+    assert.equal(get("stop").hidden, false);
+    assert.equal(get("bar").classList.contains("listening"), false);
+  };
+  const start = submit();
+  await new Promise(setImmediate);
+  starting();
+  // Neither the permission nor an open device proves that sound arrives.
+  permission.resolve({
+    getTracks: () => [],
+    getAudioTracks: () => [{ onended: null }],
+  });
+  await start;
+  starting();
+  processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  assert.equal(get("wave").hidden, false);
+  assert.equal(get("words").hidden, true);
+  assert.equal(get("mark").hidden, true);
+  assert.equal(get("live").textContent, "Listening");
+  assert.equal(get("bar").classList.contains("listening"), true);
+  // Between requests the microphone is already on.
+  await ui("status", "Looking…");
+  await ui("busy", false);
+  assert.equal(get("wave").hidden, false);
+  assert.equal(get("live").textContent, "Listening");
+  // The next session has to prove it again. Typing instead still works then.
+  await ui("reset");
+  sent.length = 0;
   await submit();
+  starting();
+  key({ key: "h", target: {}, preventDefault() {} });
+  assert.equal(get("prompt").value, "h");
+  assert.deepEqual(sent, [["stop"]]);
+});
+
+test("spoken words show in the bar and never land in the typed draft", async () => {
+  const { get, sent, ui, submit, processors } = loadBar();
+  await submit();
+  processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  sent.length = 0;
   assert.equal(get("wave").hidden, false);
   assert.equal(get("stop").hidden, false);
   await ui("partial", "open calculator");
@@ -452,8 +501,10 @@ test("spoken words show in the bar and never land in the typed draft", async () 
 });
 
 test("a typed draft survives a voice session and submits as typed", async () => {
-  const { get, sent, ui, submit } = loadBar();
+  const { get, sent, ui, submit, processors } = loadBar();
   await submit();
+  processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  sent.length = 0;
   get("prompt").value = "my draft";
   await ui("partial", "click save");
   assert.equal(get("words").textContent, "click save");
@@ -1116,6 +1167,8 @@ test("Carry on with no transcript resumes the same live microphone", async (t) =
   });
   t.after(() => ui("reset"));
   await submit();
+  processors[0].port.onmessage({ data: new ArrayBuffer(960) });
+  sent.length = 0;
   await ui("end", { kind: "paused", text: "Paused. You took over." });
   assert.equal(get("carry").hidden, false);
   get("carry").onclick();
@@ -1189,6 +1242,47 @@ test("one-window requests discard a screen track or an unidentifiable stream bef
     await ui("reset");
     assert.equal(stream.track.stops, 1);
   }
+});
+
+test("text that arrives all at once warms up the connection, once per request", async () => {
+  const { get, ui, sent, submit, key } = loadBar();
+  const prompt = get("prompt");
+  const type = (value) => {
+    prompt.value = value;
+    prompt.oninput();
+  };
+  const warmed = () => sent.filter(([name]) => name === "warm").length;
+  // Pasting, dictation and input methods insert whole words.
+  type("open calculator");
+  assert.deepEqual(sent, [["warm"]]);
+  type("open calculator and");
+  assert.equal(warmed(), 1);
+  // A new request starts over, and so does an emptied field.
+  await submit();
+  type("s");
+  type("sc");
+  assert.equal(warmed(), 2);
+  type("");
+  type("scroll");
+  assert.equal(warmed(), 3);
+  // Stop closes what was warm, even with a draft left in the bar.
+  await ui("reset");
+  type("scroll d");
+  assert.equal(warmed(), 4);
+  // The bar adds the first letter itself when someone types over listening.
+  type("");
+  await submit();
+  key({ key: "h", target: {}, preventDefault() {} });
+  type("hi");
+  assert.equal(warmed(), 5);
+});
+
+test("a workflow edit never warms up a connection", async () => {
+  const { get, ui, sent } = loadBar();
+  await ui("lesson", { editor: 1, draft: "" });
+  get("prompt").value = "Scroll down";
+  get("prompt").oninput();
+  assert.deepEqual(sent, []);
 });
 
 test("pointing at the bar shows Settings without moving the microphone", async () => {

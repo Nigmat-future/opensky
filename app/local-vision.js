@@ -14,7 +14,7 @@ const { instructions } = require("./realtime");
 const { Speech, noTranscript } = require("./speech");
 const {
   endpoint,
-  ready,
+  hearReady,
   studioModel,
   verifyOllama,
   transcribe,
@@ -165,7 +165,7 @@ class LocalVision {
     );
   }
   voiceReady() {
-    return ready("whisper", this.request);
+    return hearReady(this);
   }
   audio(bytes) {
     if (this.closed) return;

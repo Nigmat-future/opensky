@@ -17,6 +17,8 @@ let prefs,
   said = "",
   hint = "",
   over = false,
+  // Whether this request's words already asked for a warm connection.
+  warmed = false,
   voice = false,
   audioReady = false,
   busy = false,
@@ -37,13 +39,18 @@ video.muted = true;
 // Grow it before the bar grows and shrink it after, or the edges are cut off.
 let size = { width: 240, height: 42 },
   shrink;
+// The microphone was asked for, but no sound has arrived yet. Only the first
+// block proves that it works.
+const openingMic = () => mode === "listening" && !audioReady;
+// The words in the bar.
+const saying = () => said || (openingMic() ? tr("Starting voice…") : "");
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
   // Pointing at the bar shows Settings in the field's room. Growing from the
   // center would move the microphone out from under the pointer.
   if (mode === "idle" && (!hint || input.value)) return input.value ? 320 : 240;
-  if (mode === "listening" && !said) return 190;
+  if (mode === "listening" && !saying()) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
   const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
@@ -51,7 +58,8 @@ function wantedWidth() {
     400,
     Math.max(
       220,
-      Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 118),
+      Math.ceil(measure.measureText(saying() || hint).width) +
+        ((!openingMic() && extra[mode]) || 118),
     ),
   );
 }
@@ -90,7 +98,10 @@ function announce(text) {
 }
 function refresh() {
   const typed = !!input.value.trim();
+  if (!input.value) warmed = false;
   const idle = mode === "idle";
+  const hearing = mode === "listening" && audioReady;
+  const words = saying();
   const running =
     voice || busy || ["listening", "working", "waiting"].includes(mode);
   const recording = mode === "recording";
@@ -98,8 +109,8 @@ function refresh() {
     "wide",
     idle && (over || typed || !$("settings").hidden),
   );
-  panel.classList.toggle("listening", mode === "listening");
-  panel.classList.toggle("heard", mode === "listening" && !!said);
+  panel.classList.toggle("listening", hearing);
+  panel.classList.toggle("heard", hearing && !!said);
   input.hidden = !idle;
   const hasReply = !$("sheet").hidden && $("sheet").dataset.kind === "reply";
   input.placeholder = lesson
@@ -112,17 +123,17 @@ function refresh() {
   closeReply.hidden = !!lesson || !hasReply || !idle || running;
   closeReply.title = tr("Close");
   closeReply.setAttribute("aria-label", closeReply.title);
-  $("words").hidden = idle || (mode === "listening" && !said);
-  $("words").textContent = said;
+  $("words").hidden = idle || (mode === "listening" && !words);
+  $("words").textContent = words;
   $("rec").hidden = !recording;
-  $("wave").hidden = mode !== "listening";
+  $("wave").hidden = !hearing;
   $("gear").hidden = !idle || !!prefs?.wayland;
   const open = !$("settings").hidden;
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
   $("carry").hidden = mode !== "paused";
-  $("mark").hidden = !["working", "done"].includes(mode);
+  $("mark").hidden = !["working", "done"].includes(mode) && !openingMic();
   $("mark").className = "st " + (mode === "done" ? "ok" : "go");
   $("stop").hidden = !(running || recording || lesson);
   // Typing works without a microphone. The button then sends what's written.
@@ -137,7 +148,7 @@ function refresh() {
   $("go").replaceChildren(draw(typed ? "send" : "mic"));
   $("go").title = tr(typed ? "Send" : "Start listening");
   $("go").setAttribute("aria-label", $("go").title);
-  if (mode === "listening") wave.start();
+  if (hearing) wave.start();
   else wave.stop();
   fit();
 }
@@ -148,7 +159,7 @@ function show(next, text = "") {
   said = text;
   hint = "";
   if (!["idle", "listening"].includes(next)) closeSheet();
-  announce(next === "listening" ? tr("Listening") : text);
+  announce(next === "listening" && audioReady ? tr("Listening") : saying());
   refresh();
 }
 let updateRequest;
@@ -330,7 +341,10 @@ panel.onmouseleave = () => {
 };
 input.oninput = () => {
   refresh();
-  if (!lesson && !prefs?.wayland && input.value.length === 1) sky.send("warm");
+  // Pasting, dictation and input methods can add a whole sentence at once.
+  if (lesson || prefs?.wayland || warmed || !input.value) return;
+  warmed = true;
+  sky.send("warm");
 };
 $("gear").onfocus = () => {
   over = true;
@@ -360,7 +374,7 @@ function reset() {
   context = null;
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
-  voice = audioReady = busy = waiting = false;
+  voice = audioReady = busy = waiting = warmed = false;
   if (!["idle", "done", "paused"].includes(mode)) show("idle");
   refresh();
 }
@@ -408,7 +422,9 @@ async function startVoice(automatic, trialId) {
     if (data?.byteLength !== rate / 25) return audioFailed();
     lastBlock = performance.now();
     if (!audioReady) {
+      const first = openingMic();
       audioReady = true;
+      if (first) announce(tr("Listening"));
       refresh();
     }
     wave.set(loudness(data));

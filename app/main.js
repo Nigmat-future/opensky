@@ -259,12 +259,32 @@ const packagedPrograms = (name) =>
       );
 function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
-  const server = new WhisperServer(packagedPrograms("whisper"));
+  const server = new WhisperServer(packagedPrograms("whisper"), {
+    listening: () => voice || !!setup?.trial,
+  });
   server.incomplete = !server.available();
   // From source, people may not have built it. An installed app always has it.
   if (server.incomplete && !app.isPackaged) return;
   whisper = server;
   usePackagedWhisper(server);
+}
+// Whisper takes about a second to read its model. If opening the bar will start
+// listening, do that earlier. This never turns on the microphone.
+function readyVoice() {
+  if (
+    !whisper ||
+    whisper.incomplete ||
+    !config.onboarded ||
+    config.oneWindow ||
+    !configured() ||
+    hearsDirectly() ||
+    !whisperLanguage(config.language) ||
+    !listensOnOpen(config, { voiceHere: true, direct: false }) ||
+    !["ready", "test"].includes(permissionState().mic)
+  )
+    return;
+  // If that fails, the next voice session tries again and says why.
+  whisper.start().catch(() => {});
 }
 let config = {},
   configPath,
@@ -1880,6 +1900,7 @@ function stop(message = "") {
   driver.close?.();
   // Release the OCR pool with the session; a new one is built on demand.
   closeLabelWorker();
+  if (voice) whisper?.rest();
   voice = busy = holding = false;
   visibility?.cancelFocus?.();
   visibility?.restore(false);
@@ -1891,8 +1912,11 @@ function stop(message = "") {
     end("notice", unsure(tr, blocked, false));
   } else if (message) problem(message);
 }
+// Gemini and MiniCPM see the screen the whole time they listen. Any other AI,
+// OpenAI Realtime too, gets a picture when a request needs one.
+const watches = () => !!liveModels[provider()] || provider() === "minicpm";
 function listeningTip() {
-  return liveModels[provider()] || provider() === "minicpm"
+  return watches()
     ? tr("Opensky · Sharing screen and microphone")
     : tr("Opensky · Listening");
 }
@@ -1950,7 +1974,7 @@ function finish(message, kind = "done") {
       live?.close();
       live = null;
     }, 90000);
-  }
+  } else if (windows && !watches()) ui("release");
 }
 // Only monitor physical input while a model is deciding what to do.
 const cursor = () =>
@@ -3180,6 +3204,7 @@ function connect() {
       return hide ?? showStop();
     },
     error: stop,
+    voiceFailed: noVoice,
     status: (text) => {
       if (text === "Listening…") {
         // New speech interrupts the previous task before it can finish and
@@ -3316,6 +3341,17 @@ ipcMain.handle("voice", async (event, automatic = false, trialId) => {
     if (requested === epoch) stop(error.message);
   }
 });
+// Speech can't be turned into text here, so voice ends. It never goes to an AI
+// instead.
+function noVoice(error) {
+  stop();
+  end("notice", {
+    title: tr("Voice couldn’t start"),
+    text: tr(error.text, { url: endpoint("whisper") }),
+    left: { label: tr("Type instead"), act: "dismiss" },
+    right: { label: tr("Try again"), act: "listen" },
+  });
+}
 async function startListening(requested, automatic) {
   if (windowOnly.active) {
     if (!automatic)
@@ -3362,14 +3398,7 @@ async function startListening(requested, automatic) {
       // The voice handler reports other failures only while this request is
       // current. Stopping here would make the failure look like a cancellation.
       if (!(error instanceof WhisperUnavailable)) throw error;
-      stop();
-      end("notice", {
-        title: tr("Voice couldn’t start"),
-        text: tr(error.text, { url: endpoint("whisper") }),
-        left: { label: tr("Type instead"), act: "dismiss" },
-        right: { label: tr("Try again"), act: "listen" },
-      });
-      return;
+      return noVoice(error);
     }
     busy = false;
   }
@@ -3396,7 +3425,10 @@ async function startListening(requested, automatic) {
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
-  return { capture: !compositor, rate: client.rate || 24000 };
+  // On Windows, opening the screen with the first request that needs it is
+  // enough. Until then, nothing has to keep capturing.
+  const sharing = windows ? watches() : !compositor;
+  return { capture: sharing, rate: client.rate || 24000 };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
@@ -4032,6 +4064,9 @@ else
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
+    // The computer has enough to do right after login. Nobody waits for it yet.
+    if (startedAtLogin) setTimeout(readyVoice, 20000);
+    else readyVoice();
     session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
       if (waylandOnly || req.frame !== bar.webContents.mainFrame)
         return callback(null);

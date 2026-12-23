@@ -22,7 +22,7 @@ const {
 } = require("./commands");
 const { View, desktopTool } = require("./zoom");
 const { complete } = require("./complete");
-const { ready, transcribe } = require("./local-services");
+const { hearReady, transcribe } = require("./local-services");
 const { quickInstructions: instructions } = require("./realtime");
 const { Speech, noTranscript } = require("./speech");
 const { takeProviderEnvironment } = require("./providers");
@@ -318,7 +318,7 @@ class Subscription {
   }
   async voiceReady() {
     await this.ready;
-    if (this.localVoice) return ready("whisper", this.request);
+    if (this.localVoice) return hearReady(this);
     if (!this.hasAudio)
       throw Error(
         "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.",

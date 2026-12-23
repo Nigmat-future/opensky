@@ -75,7 +75,7 @@ Opens in `move`. Escape closes it. Only one is ever open. If it would leave the 
 
 `canvas[data-wave]` · see `bar-listening`
 
-A mountain ridge that rises with the voice. It proves the microphone works, so it must follow the real level. Never play a canned animation.
+A mountain ridge that rises with the voice. It proves the microphone works, so it must follow the real level. Never play a canned animation. It appears with the first sound from the microphone. Until then the bar says “Starting voice…”. Draw it at 30 frames a second.
 
 104 by 26 when listening, 56 wide while waiting for an answer. Three layers in white and `ice`. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
 
