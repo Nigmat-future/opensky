@@ -8,6 +8,7 @@ const {
   Tray,
 } = require("electron");
 const path = require("node:path");
+const { framed, frameWindow } = require("./frame");
 const { everywhere } = require("./visibility");
 
 const mac = process.platform === "darwin";
@@ -234,6 +235,7 @@ class Presence {
       resizable: false,
       movable: false,
       hasShadow: mac,
+      ...framed(),
       show: false,
       skipTaskbar: true,
       alwaysOnTop: true,
@@ -244,6 +246,7 @@ class Presence {
         contextIsolation: true,
       },
     }));
+    frameWindow(menu);
     menu.setAlwaysOnTop(true, "pop-up-menu");
     everywhere(menu);
     menu.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

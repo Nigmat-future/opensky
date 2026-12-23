@@ -7,6 +7,7 @@ const {
   shell,
 } = require("electron");
 const path = require("node:path");
+const { framed, frameWindow } = require("./frame");
 const { Speech } = require("./speech");
 const { everywhere } = require("./visibility");
 
@@ -103,6 +104,7 @@ class Setup {
       maximizable: false,
       fullscreenable: false,
       hasShadow: mac,
+      ...framed(),
       show: false,
       title: "Opensky",
       webPreferences: {
@@ -112,6 +114,7 @@ class Setup {
       },
       ...options,
     });
+    frameWindow(win);
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (event) => event.preventDefault());
     win.loadFile(path.join(__dirname, file + ".html"));

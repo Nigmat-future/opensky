@@ -121,6 +121,7 @@ const {
   trueFocus,
   watchActiveWindow,
 } = require("./visibility");
+const { framed, frameWindow } = require("./frame");
 const { Pointer, Unseen, gridPoint } = require("./pointer");
 const { createBrowser } = require("./browser");
 const {
@@ -3933,6 +3934,7 @@ function windowFor(file, options) {
     show: false,
     alwaysOnTop: true,
     skipTaskbar: true,
+    ...(file === "bar" && framed()),
     ...(type && { type }),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -3942,6 +3944,7 @@ function windowFor(file, options) {
     },
     ...options,
   });
+  if (file === "bar") frameWindow(win);
   onTop(win);
   everywhere(win);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

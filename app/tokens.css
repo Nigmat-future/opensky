@@ -27,6 +27,10 @@
   --color-key-side: #7f9fc6;
   --color-daylight: #eef6ff;
   --color-on-light-2: #2b4a76;
+  --color-mark: #1763e6;
+  --color-mark-edge: #ffffff;
+  --color-mark-text: #ffffff;
+  --color-mark-glow: #7cc4ff80;
   --size-display: 36px;
   --size-title: 26px;
   --size-heading: 17px;
@@ -49,6 +53,7 @@
   --radius-control: 10px;
   --radius-small: 6px;
   --radius-pill: 999px;
+  --radius-round: 999px;
   --motion-quick: 200ms;
   --motion-move: 400ms;
   --motion-arrive: 700ms;
@@ -57,7 +62,7 @@
 }
 .win {
   --radius-window: 8px;
-  --radius-sheet: 12px;
+  --radius-sheet: 8px;
   --radius-card: 8px;
   --radius-tile: 8px;
   --radius-control: 6px;

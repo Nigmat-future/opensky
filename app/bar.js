@@ -68,7 +68,12 @@ function fit() {
   if (!height) return;
   resize(Math.max(width, size.width), Math.max(height, size.height));
   clearTimeout(shrink);
-  shrink = setTimeout(() => resize(width, panel.offsetHeight || height), 430);
+  // A panel that changes size at once has no animation to wait for.
+  const still = getComputedStyle(panel).transitionDuration === "0s";
+  shrink = setTimeout(
+    () => resize(width, panel.offsetHeight || height),
+    still ? 0 : 430,
+  );
 }
 new ResizeObserver(fit).observe(panel);
 // Moving to a shorter display can leave the panel itself unchanged. Fit

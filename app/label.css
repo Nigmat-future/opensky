@@ -1,4 +1,8 @@
 /* Marks drawn over other apps. The white edge keeps them clear on any page. */
+:root {
+  --mark-font:
+    -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
 .mark {
   animation: arrive 500ms var(--ease-out);
   box-sizing: border-box;
@@ -17,12 +21,12 @@
 }
 .number,
 .mark span {
-  background: var(--color-accent);
+  background: var(--color-mark);
   box-shadow:
-    0 0 0 2px var(--color-primary),
+    0 0 0 2px var(--color-mark-edge),
     0 5px 14px -3px var(--color-shadow);
-  color: var(--color-text);
-  font-family: system-ui, sans-serif;
+  color: var(--color-mark-text);
+  font-family: var(--mark-font);
   font-size: var(--size-label);
 }
 .mark span {
@@ -62,27 +66,27 @@
   transform: none;
 }
 .label path {
-  fill: var(--color-accent);
-  stroke: var(--color-primary);
+  fill: var(--color-mark);
+  stroke: var(--color-mark-edge);
   stroke-linejoin: round;
   stroke-width: 8;
 }
 .box {
-  border: 3px solid var(--color-accent);
+  border: 3px solid var(--color-mark);
   border-radius: var(--radius-control);
   box-shadow:
-    0 0 0 2px var(--color-primary),
-    0 0 24px var(--color-glow);
+    0 0 0 2px var(--color-mark-edge),
+    0 0 24px var(--color-mark-glow);
 }
 /* A level line is thinner than its stroke. */
 .line svg {
   display: block;
-  filter: drop-shadow(0 0 1px var(--color-primary))
-    drop-shadow(0 0 1px var(--color-primary));
+  filter: drop-shadow(0 0 1px var(--color-mark-edge))
+    drop-shadow(0 0 1px var(--color-mark-edge));
   overflow: visible;
 }
 .line line {
-  stroke: var(--color-accent);
+  stroke: var(--color-mark);
   stroke-linecap: round;
   stroke-width: 4;
 }
@@ -102,8 +106,8 @@
    to movePointer so the first fade cannot move it to the window origin. */
 .pointer {
   animation: pointer-fade var(--motion-quick) var(--ease-out);
-  filter: drop-shadow(0 0 7px var(--color-glow))
-    drop-shadow(0 0 18px var(--color-glow));
+  filter: drop-shadow(0 0 7px var(--color-mark-glow))
+    drop-shadow(0 0 18px var(--color-mark-glow));
   height: 34px;
   left: 0;
   margin: -2px 0 0 -16px;
@@ -136,9 +140,9 @@
   animation: tap var(--motion-quick);
 }
 .pointer path {
-  fill: var(--color-accent);
+  fill: var(--color-mark);
   fill-opacity: 0.82;
-  stroke: var(--color-primary);
+  stroke: var(--color-mark-edge);
   stroke-linejoin: round;
   stroke-width: 7;
 }

@@ -1,0 +1,19 @@
+/* Added to a panel when Windows draws its corners, edge and shadow. The window
+   is exactly as large as the panel, so the panel can't change size slowly. */
+:root body > main {
+  border-radius: 0;
+  box-shadow: none;
+}
+:root #bar,
+:root #coach,
+:root #helper,
+:root #menu,
+:root #win {
+  border-radius: 0;
+}
+:root #win::after {
+  content: none;
+}
+:root #bar {
+  transition: none;
+}

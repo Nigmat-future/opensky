@@ -8,6 +8,7 @@ const {
 } = require("electron");
 const { question } = require("./question");
 const { clickPatch } = require("./map");
+const { framed, frameWindow } = require("../frame");
 const { everywhere, onTop } = require("../visibility");
 
 // Compare the same patch of the proposed and current view. This catches a
@@ -173,6 +174,7 @@ function approve(
       transparent: true,
       resizable: false,
       hasShadow: mac,
+      ...framed(),
       show: false,
       skipTaskbar: true,
       alwaysOnTop: true,
@@ -190,6 +192,7 @@ function approve(
         preload: path.join(__dirname, "review-preload.js"),
       },
     });
+    frameWindow(panel);
     let registered = false,
       ready = 0,
       read = false,

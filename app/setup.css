@@ -131,10 +131,11 @@ h1:focus-visible {
   outline: none;
 }
 h1 {
+  font-family: var(--large);
   font-size: var(--size-display);
-  font-weight: 640;
-  letter-spacing: -0.026em;
-  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: var(--tight);
+  line-height: 1.12;
   text-wrap: balance;
 }
 .sub {
@@ -298,7 +299,7 @@ h1 {
   border-bottom: 1px solid
     color-mix(in srgb, var(--color-on-light) 10%, transparent);
   font-size: var(--size-lead);
-  font-weight: 640;
+  font-weight: 600;
   padding: 13px 20px;
 }
 .paper .roll {
@@ -322,7 +323,6 @@ h1 {
 }
 .say b {
   font-size: var(--size-lead);
-  letter-spacing: -0.01em;
 }
 .say p {
   color: var(--color-on-light-2);
@@ -369,8 +369,7 @@ h1 {
 .way strong {
   display: block;
   font-size: var(--size-heading);
-  font-weight: 630;
-  letter-spacing: -0.015em;
+  font-weight: 600;
   line-height: 1.25;
 }
 .way small {
@@ -398,8 +397,9 @@ h1 {
   width: 34px;
 }
 .way.big strong {
+  font-family: var(--large);
   font-size: var(--size-title);
-  letter-spacing: -0.022em;
+  letter-spacing: var(--tight);
 }
 .way.big small {
   color: var(--color-text);
@@ -411,7 +411,7 @@ h1 {
   border-radius: var(--radius-card);
   font-size: var(--size-caption);
   font-style: normal;
-  font-weight: 620;
+  font-weight: 600;
   padding: 5px 11px;
   position: absolute;
   right: 20px;
@@ -503,7 +503,7 @@ h1 {
   flex: 1;
   flex-direction: column;
   font-size: var(--size-heading);
-  font-weight: 560;
+  font-weight: 500;
   height: 132px;
   justify-content: space-between;
   max-width: 170px;
@@ -560,7 +560,7 @@ h1 {
   color: var(--color-on-light);
   display: flex;
   font-size: var(--size-label);
-  font-weight: 570;
+  font-weight: 500;
   gap: 8px;
   min-height: 38px;
   padding: 7px 16px 7px 11px;
@@ -576,7 +576,7 @@ h1 {
   color: var(--color-on-light);
   display: flex;
   font-size: var(--size-label);
-  font-weight: 550;
+  font-weight: 500;
   gap: 10px;
   min-height: 38px;
 }
@@ -620,8 +620,7 @@ h1 {
 }
 #helper b {
   font-size: var(--size-heading);
-  font-weight: 630;
-  letter-spacing: -0.015em;
+  font-weight: 600;
 }
 #helper p {
   color: var(--color-text-2);
