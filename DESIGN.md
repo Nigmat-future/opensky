@@ -78,7 +78,7 @@ Opensky’s own surfaces are always night blue with white text, in light mode an
 | It needs you | `warn` with a dash |
 | Recording or destroying | `stop`, always with words |
 
-`sky` and `indigo` belong to the logo and illustration. The app has one gradient, in the logo. Buttons and cards are flat, nothing glows, and nothing lifts under the pointer. Never put small words on `sky`.
+`sky` and `indigo` belong to the logo and illustration. The only bright gradient is in the logo. Surfaces keep a very quiet one, from `surface-top` to `surface-bottom`. Buttons and cards are flat, nothing glows, and nothing lifts under the pointer. Never put small words on `sky`.
 
 Red is rare on purpose. If something is merely off, it’s amber and there’s a way to turn it on.
 
