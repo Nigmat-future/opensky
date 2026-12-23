@@ -9,6 +9,7 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { framed, frameWindow } = require("./frame");
+const { art, changes, styleArguments, whileOpen } = require("./style");
 const { everywhere } = require("./visibility");
 
 const mac = process.platform === "darwin";
@@ -70,6 +71,10 @@ class Presence {
     // Quitting closes every window. One that refuses would keep Opensky running
     // where nobody can see it, and no update could be installed.
     app.on("before-quit", () => (this.quitting = true));
+    changes.on("change", () => {
+      this.tray?.setImage(this.trayImage());
+      if (mac && this.choice !== "bar") this.dockIcon();
+    });
     ipcMain.on("menu:choose", (event, id) => {
       if (event.sender !== this.menu?.webContents) return;
       this.menu.hide();
@@ -108,10 +113,7 @@ class Presence {
       // In particular, a source launch inherits Electron's icon. Use the
       // same full resolution artwork Finder gets from the packaged bundle.
       try {
-        const icon = nativeImage.createFromPath(
-          path.join(__dirname, "../assets/icon.png"),
-        );
-        if (!icon.isEmpty()) app.dock.setIcon(icon);
+        this.dockIcon();
       } catch {
         // Leave Finder's bundled icon and a working menu if setting it failed.
         bar = true;
@@ -130,11 +132,17 @@ class Presence {
     }
     this.refresh();
   }
-  createTray() {
-    const image = nativeImage
-      .createFromPath(path.join(__dirname, "../assets/tray.png"))
+  dockIcon() {
+    const icon = nativeImage.createFromPath(art("icon.png"));
+    if (!icon.isEmpty()) app.dock.setIcon(icon);
+  }
+  trayImage() {
+    return nativeImage
+      .createFromPath(art("tray.png"))
       .resize({ width: 18, height: 18 });
-    this.tray = new Tray(image);
+  }
+  createTray() {
+    this.tray = new Tray(this.trayImage());
     this.tray.setToolTip(this.tip);
     if (!mac && !win) {
       this.tray.setContextMenu(Menu.buildFromTemplate(this.template()));
@@ -161,9 +169,10 @@ class Presence {
       resizable: true,
       show: false,
       title: "Opensky",
-      icon: path.join(__dirname, "../assets/icon.png"),
+      icon: art("icon.png"),
       webPreferences: { sandbox: true, contextIsolation: true },
     }));
+    whileOpen(anchor, () => anchor.setIcon(art("icon.png")));
     anchor.setOpacity(0);
     anchor.minimize();
     const back = () => {
@@ -242,6 +251,7 @@ class Presence {
       ...(mac ? { type: "panel" } : {}),
       webPreferences: {
         preload: path.join(__dirname, "menu-preload.js"),
+        additionalArguments: styleArguments(),
         sandbox: true,
         contextIsolation: true,
       },

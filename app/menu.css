@@ -54,6 +54,11 @@
   background: var(--color-accent);
   outline: 0;
 }
+:where([data-style="native"], [data-style="paper"])
+  #menu
+  button:is(:hover, :focus-visible) {
+  background: var(--color-fill-hover);
+}
 #menu button span {
   color: var(--color-text-3);
   font-size: var(--size-caption);

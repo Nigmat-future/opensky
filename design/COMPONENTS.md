@@ -4,6 +4,8 @@ Build new screens from these. Each entry names its selector in [prototype.html](
 
 Every component needs a hover, pressed, focused and disabled state, and works with the keyboard, Reduce Motion and a longer language. Entries below only mention what’s special.
 
+Pictures and measurements show Night, the style everyone starts with. A line that starts with **Native** or **Paper** says where that [style](../DESIGN.md#styles) differs. Without one, only the colors change.
+
 | In the bar | In setup | Shared | On the screen |
 | --- | --- | --- | --- |
 | [Bar](#bar) | [Setup window](#setup-window) | [Button](#button) | [Marks](#marks) |
@@ -77,6 +79,10 @@ A mountain ridge that rises with the voice. It proves the microphone works, so i
 
 104 by 26 when listening, 56 wide while waiting for an answer. Three layers in white and `ice`. Quiet still shows a low ridge, so it’s never mistaken for broken. Reduce Motion: the ridge changes height in place. It’s decorative to a screen reader, which hears “Listening”.
 
+**Native.** A row of bars, 3 wide, in `accent`, taller in the middle. Quiet shows a row of dots.
+
+**Paper.** Two lines, `accent` in front of `outline`. The ends stay on the horizon and only the middle moves. Quiet still bends a little.
+
 ## Approval
 
 `.pic` is its picture · see `ask-send`, `ask-click`, `ask-pay`
@@ -126,7 +132,7 @@ A sheet whose first row is a 30 back button, a `heading` title and a 30 close bu
 | Width | 250 from the menu bar or tray, 216 from the Dock or taskbar |
 | Item | 32 high, 10 padding, corner `control`, text `label` |
 | Shortcut hint | `caption` in `text-3`, right aligned |
-| Selected item | `accent` with white text |
+| Selected item | `accent` with `on-accent` text. In Native and Paper, `fill-hover` with `text` |
 | Top | Logo 32, “Opensky”, and its state with a colored dot |
 
 Order: the fix if something is off, Stop if busy, then Ask Opensky, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
@@ -160,29 +166,33 @@ Every summit is placed by hand, and the highest one stays right of the words. A 
 
 A gradient behind the words keeps contrast at 4.5:1 or better at every height. Draw while the view climbs and stop when it’s still or hidden. Reduce Motion: jump to the height. If drawing fails, a plain gradient takes its place.
 
+**Native.** Nothing is drawn. Setup stands on Mica, and the practice bar, the microphone and the keys sit on a card in `layer` where the mountains would be.
+
+**Paper.** A horizon and a disc. At 0 only a sliver of the disc shows. At 1 it stands clear of the horizon and has opened into the mark. Words stand on the ground below the horizon and never on the disc. Screens with a card hide it.
+
 ## Altimeter
 
 `#rail` · see `mic`
 
-Shows progress without “Step 3 of 7”. Ticks down the left edge, one tall tick per step, and a needle that climbs with the sky. Passed ticks are solid white. Decorative: a screen reader hears “Step 3 of 7” from the heading’s description.
+Shows progress without “Step 3 of 7”. Ticks down the left edge, one tall tick per step, and a needle that climbs with the sky. Passed ticks are solid `text`. In Native and Paper the needle is `accent`. Decorative: a screen reader hears “Step 3 of 7” from the heading’s description.
 
 ## AI choice
 
 `.way` · see `ai`
 
-One large card with the recommendation, 1.12 times as wide as the three beside it. The large card is `accent`, “Best for most people” and a `title` heading. Small ones have a 26 icon, a `heading` and one `caption`. Clicking goes straight there. There’s no “select, then Continue”.
+One large card with the recommendation, 1.12 times as wide as the three beside it. The large card is `accent`, “Best for most people” and a `title` heading. Small ones have a 26 icon, a `heading` and one `caption`. Clicking goes straight there. There’s no “select, then Continue”. In Native the large card has an `accent` edge instead of a fill. In Paper it’s `primary`.
 
 ## Microphone button
 
 `.micbig` · see `mic`, `off-mic`
 
-112 round, `accent`, with a faint ring that spreads out every 3.6 seconds until it’s pressed. Does the same as the main button below it. Off: gray with a line through it and no ring. Reduce Motion: a still ring.
+112 round, `accent`, with a faint ring that spreads out every 3.6 seconds until it’s pressed. Does the same as the main button below it. Off: gray with a line through it and no ring. Reduce Motion: a still ring. In Native it’s 96 across. In Paper it’s `primary`, like the main button.
 
 ## Card
 
 `.card` · see `access`, `local`
 
-Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent night blue over the sky. Never put a card in a card.
+Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent night blue over the sky. In Native it’s `layer` with a `line` edge, and in Paper it’s white. Never put a card in a card.
 
 ## Key or address field
 
@@ -190,13 +200,13 @@ Holds rows in setup. Corner `sheet`, 24 padding at the sides, translucent night 
 
 52 high, corner `tile`, fill `well`, monospace 15. Keys are always hidden, with no way to reveal them. The result appears at the right end of the field: a status circle and the name of the service.
 
-Recognition happens on the computer, from the start of the key. Nothing is sent until **Continue**. Focus shows a 2 px `ice` edge. Paste trims spaces and line breaks. The field never lands in logs, the clipboard history or an error message.
+Recognition happens on the computer, from the start of the key. Nothing is sent until **Continue**. Focus shows a 2 px `ice` edge. In Native a line along the bottom marks the field, and focus colors that line. Paste trims spaces and line breaks. The field never lands in logs, the clipboard history or an error message.
 
 ## Key caps
 
 `.kc` in setup, `.caps` in Settings · see `shortcut`, `settings-shortcut`
 
-Light keys with a side you can see. Labels match the keyboard: “control” and “space” on a Mac, “Ctrl” and “Space” on Windows. They move down 3 when the real key is pressed. In setup they can also be clicked.
+Light keys with a side you can see. Labels match the keyboard: “control” and “space” on a Mac, “Ctrl” and “Space” on Windows. They move down 3 when the real key is pressed, 2 in Native. In setup they can also be clicked.
 
 ## Permission helper
 
@@ -230,7 +240,7 @@ One chip for each thing that’s on. Something that’s off is an amber button w
 | Text | `body` 600 | `label` 600 | `label` or `caption` 600 |
 | Padding | 22 | 12 | 13 to 16 |
 
-Corner `pill`, which becomes 8 on Windows. The main button is white with `on-light` text. In daylight it’s `accent` with white text. Pressed: 97% size. Disabled: `fill` with half-strength text, and the reason is visible nearby. While working, it keeps its width and changes its words.
+Corner `pill`, which becomes 8 on Windows, 4 in Native. The main button is `primary` with `on-primary` text. In Night’s daylight it’s `accent` with `on-accent`. In Native the quiet one has a `line` edge. Pressed: 97% size. Disabled: `fill` with half-strength text, and the reason is visible nearby. While working, it keeps its width and changes its words.
 
 ## Text link
 
@@ -254,7 +264,7 @@ A title, an optional second line in `caption`, and a value or control on the rig
 
 `.sw`
 
-36 by 21. On is `accent`, off is gray. The knob’s position shows the state without color. Applies at once. If it can’t, it flips back and says why. `role="switch"` with the row’s title as its name.
+36 by 21. On is `accent`, off is gray. In Paper on is `primary`, and in Native off is an outline with a gray knob. The knob’s position shows the state without color. Applies at once. If it can’t, it flips back and says why. `role="switch"` with the row’s title as its name.
 
 ## Segmented control
 
@@ -284,7 +294,7 @@ A small lock and one sentence that says who receives what. Green when it stays p
 
 `.mk` · `.mk.pt` pointer, `.mk.bx` box, `.mk.li` underline, `.mk.nu` number · see `mark-label`, `mark-numbers`
 
-Drawn over other apps, so they need to stand out on any background: `mark` with a white 2 px edge and a soft shadow.
+Drawn over other apps, so they need to stand out on any background: `mark` with a white 2 px edge and a soft shadow. They don’t change with light and dark mode.
 
 | Mark | Size | Place |
 | --- | --- | --- |
@@ -301,7 +311,7 @@ They appear in 500 ms, take no clicks and are left out of Opensky’s own screen
 
 `#cur` · see `practice-1`, `bar-pointer`
 
-The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It fades in just below the first target, glides there before the click, and dips as it presses.
+The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. In Paper it’s the shape that opens the mark, solid in `mark` with a white edge. It fades in just below the first target, glides there before the click, and dips as it presses.
 
 People keep their own pointer and can use it while Opensky works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
 

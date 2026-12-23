@@ -59,6 +59,10 @@ section {
   transform: translate(-50%, -50%);
   width: 40px;
 }
+:where([data-style="native"], [data-style="paper"]) #ring {
+  border-color: var(--color-mark);
+  box-shadow: 0 0 0 2px var(--color-mark-edge);
+}
 #how {
   color: var(--color-text-2);
   font-size: var(--size-caption);

@@ -9,28 +9,54 @@ const file = (...parts) => path.join(root, "design", ...parts);
 const read = (...parts) => fs.readFileSync(file(...parts), "utf8");
 const groups = ["color", "size", "space", "radius", "motion", "ease"];
 
-function css(tokens) {
-  const base = [];
-  const windows = [];
+// The first style is the one people start with. The others change what they need.
+const styles = ["night", "native", "paper"];
+
+function css(tokens, wanted = styles) {
+  const first = { base: [], windows: [] };
+  const others = wanted
+    .slice(1)
+    .map((style) => ({ style, base: [], light: [], windows: [] }));
   for (const group of groups) {
     for (const [name, token] of Object.entries(tokens[group])) {
       if (name.startsWith("$")) continue;
-      const value = Array.isArray(token.$value)
-        ? `cubic-bezier(${token.$value.join(", ")})`
-        : token.$value;
-      base.push(`  --${group}-${name}: ${value};`);
-      if (token.windows)
-        windows.push(`  --${group}-${name}: ${token.windows};`);
+      const add = (list, value) =>
+        value && list.push(`  --${group}-${name}: ${value};`);
+      add(
+        first.base,
+        Array.isArray(token.$value)
+          ? `cubic-bezier(${token.$value.join(", ")})`
+          : token.$value,
+      );
+      add(first.windows, token.windows);
+      for (const { style, base, light, windows } of others) {
+        const own = token[style];
+        add(base, typeof own === "string" ? own : own?.dark);
+        add(light, own?.light);
+        add(windows, own?.windows);
+      }
     }
   }
-  return `/* Generated from design/tokens.json by \`npm run design\`. Do not edit. */
-:root {
-${base.join("\n")}
-}
-.win {
-${windows.join("\n")}
-}
-`;
+  const block = (selector, list) =>
+    list.length ? `${selector} {\n${list.join("\n")}\n}\n` : "";
+  const inLight = (text) =>
+    text &&
+    `@media (prefers-color-scheme: light) {\n${text.replace(/^(?=.)/gm, "  ")}}\n`;
+  return (
+    "/* Generated from design/tokens.json by `npm run design`. Do not edit. */\n" +
+    block(":root", first.base) +
+    block(".win", first.windows) +
+    others
+      .map(({ style, base, light, windows }) => {
+        const root = `[data-style="${style}"]`;
+        return (
+          block(root, base) +
+          inLight(block(root, light)) +
+          block(`.win${root}`, windows)
+        );
+      })
+      .join("")
+  );
 }
 
 function inject(html, text) {
@@ -114,11 +140,14 @@ module.exports = {
   read,
   root,
   screens,
+  styles,
 };
 
 if (require.main === module) {
-  const text = css(JSON.parse(read("tokens.json")));
-  const html = inject(read("prototype.html"), text);
+  const tokens = JSON.parse(read("tokens.json"));
+  const text = css(tokens);
+  // The prototype shows the style people start with.
+  const html = inject(read("prototype.html"), css(tokens, ["night"]));
   fs.writeFileSync(path.join(root, "app", "tokens.css"), text);
   fs.writeFileSync(file("prototype.html"), html);
   fs.writeFileSync(file("SCREENS.md"), catalog(screens(html)));

@@ -122,6 +122,12 @@ const {
   watchActiveWindow,
 } = require("./visibility");
 const { framed, frameWindow } = require("./frame");
+const {
+  current: currentStyle,
+  follow,
+  setStyle,
+  styleArguments,
+} = require("./style");
 const { Pointer, Unseen, gridPoint } = require("./pointer");
 const { createBrowser } = require("./browser");
 const {
@@ -818,6 +824,7 @@ function change(name, value) {
   if (name === "oneWindow" || name === "shareControls") request = undefined;
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
+  if (name === "style") setStyle(value);
   // These shape a session, so the next request starts a new one.
   if (
     [
@@ -875,6 +882,7 @@ function settings() {
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
     show: config.show || "both",
+    style: currentStyle(),
     screens: manyScreens && !windowOnly.active ? workScreen.options() : [],
     oneWindow: windowOnly.active,
     windowSupported,
@@ -3938,6 +3946,7 @@ function windowFor(file, options) {
     ...(type && { type }),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
+      additionalArguments: styleArguments(),
       sandbox: true,
       contextIsolation: true,
       backgroundThrottling: false,
@@ -3945,6 +3954,7 @@ function windowFor(file, options) {
     ...options,
   });
   if (file === "bar") frameWindow(win);
+  else follow(win);
   onTop(win);
   everywhere(win);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -4013,6 +4023,11 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
+    setStyle(config.style);
+    session.defaultSession.registerPreloadScript({
+      type: "frame",
+      filePath: path.join(__dirname, "style-preload.js"),
+    });
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.

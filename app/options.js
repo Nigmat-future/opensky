@@ -1,5 +1,6 @@
 const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
+const { isStyle } = require("./style");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -19,6 +20,7 @@ const options = {
     typeof value === "string" && languageCode(value) === value,
   preferences: (value) => typeof value === "string" && value.length <= 3000,
   show: (value) => ["bar", "dock", "both"].includes(value),
+  style: isStyle,
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),
 };

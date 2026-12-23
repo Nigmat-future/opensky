@@ -209,6 +209,20 @@ const pages = {
         prefs.shortcutKeys.join(" ") || tr("Not set"),
         { warn: !prefs.shortcutKeys.length && !prefs.shortcutFixed },
       ),
+      row(
+        tr("Style"),
+        "",
+        segments(
+          tr("Style"),
+          [
+            ["night", tr("Night")],
+            ["native", tr("Native")],
+            ["paper", tr("Paper")],
+          ],
+          prefs.style,
+          attempt((value) => set("style", value)),
+        ),
+      ),
       prefs.platform !== "linux" &&
         row(
           tr("Show Opensky in"),

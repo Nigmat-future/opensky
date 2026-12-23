@@ -1,4 +1,5 @@
-// The voice shape: a mountain ridge that rises with the real microphone level.
+// The voice shape rises with the real microphone level. Each style draws its
+// own: a mountain ridge, a row of bars or a horizon.
 const hash = (n) => {
   const s = Math.sin(n * 127.1) * 43758.5453;
   return s - Math.floor(s);
@@ -21,18 +22,7 @@ function ridge(x, seed) {
   }
   return value;
 }
-function drawWave(canvas, level, time) {
-  const ratio = Math.min(2, devicePixelRatio) || 1;
-  const { clientWidth: width, clientHeight: height } = canvas;
-  if (!width) return;
-  if (canvas.width !== Math.round(width * ratio)) {
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-  }
-  const context = canvas.getContext("2d");
-  const style = getComputedStyle(canvas);
-  context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.clearRect(0, 0, width, height);
+function drawRidge(context, { width, height, level, time, color }) {
   const base = height - 1.5;
   for (const [name, alpha, pace, stretch] of [
     ["--color-ice", 0.35, 1.7, 1.12],
@@ -51,9 +41,76 @@ function drawWave(canvas, level, time) {
     context.lineTo(width, base);
     context.closePath();
     context.globalAlpha = alpha;
-    context.fillStyle = style.getPropertyValue(name);
+    context.fillStyle = color(name);
     context.fill();
   }
+}
+function drawBars(context, { width, height, level, time, color }) {
+  context.fillStyle = color("--color-accent");
+  const wide = 3;
+  const step = 6;
+  const count = Math.floor((width + step - wide) / step);
+  const left = (width - (count * step - step + wide)) / 2;
+  for (let i = 0; i < count; i++) {
+    const edge = 0.35 + 0.65 * Math.sin((Math.PI * (i + 0.5)) / count);
+    const own = noise(i * 0.9 + time / 170) * 0.75 + 0.25;
+    // Quiet still shows a row of dots, so it is never mistaken for broken.
+    const tall =
+      wide + (height - 4 - wide) * Math.min(1, level * 1.25) * own * edge;
+    context.beginPath();
+    context.roundRect(
+      left + i * step,
+      (height - tall) / 2,
+      wide,
+      tall,
+      wide / 2,
+    );
+    context.fill();
+  }
+}
+function drawHorizon(context, { width, height, level, time, color }) {
+  context.lineCap = context.lineJoin = "round";
+  const base = height * 0.74;
+  // Quiet still bends a little, so it is never mistaken for broken.
+  const tall = height * (0.07 + level * 0.56);
+  for (const [name, alpha, pace, share] of [
+    ["--color-outline", 0.55, 0.62, 0.55],
+    ["--color-accent", 1, 1, 1],
+  ]) {
+    context.beginPath();
+    for (let x = 1; x <= width - 1; x += 1) {
+      const at = x / width;
+      // The ends stay on the horizon. Only the middle moves.
+      const edge = Math.sin(Math.PI * at) ** 2;
+      const turn = time / (420 / pace);
+      const wave =
+        0.6 +
+        0.28 * Math.sin(at * 9.4 - turn) +
+        0.2 * Math.sin(at * 17 + turn * 1.3);
+      context.lineTo(x, base - edge * wave * tall * share);
+    }
+    context.globalAlpha = alpha;
+    context.lineWidth = 1.75;
+    context.strokeStyle = color(name);
+    context.stroke();
+  }
+}
+const shapes = { native: drawBars, paper: drawHorizon };
+function drawWave(canvas, level, time) {
+  const ratio = Math.min(3, devicePixelRatio) || 1;
+  const { clientWidth: width, clientHeight: height } = canvas;
+  if (!width) return;
+  if (canvas.width !== Math.round(width * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  const context = canvas.getContext("2d");
+  const style = getComputedStyle(canvas);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  const color = (name) => style.getPropertyValue(name);
+  const draw = shapes[document.documentElement.dataset.style] ?? drawRidge;
+  draw(context, { width, height, level, time, color });
   context.globalAlpha = 1;
 }
 // Draws only while the canvas is on screen. Levels arrive with the audio.
@@ -91,7 +148,7 @@ function measureAudio(bytes) {
   let power = 0;
   for (let i = 0; i < count; i++) power += view.getInt16(2 * i, true) ** 2;
   const mean = count ? power / count : 0;
-  // Speech sits between about -50 and -15 dB. Map that range to the ridge.
+  // Speech sits between about -50 and -15 dB. Map that range to the shape.
   const db = 10 * Math.log10(mean / 2 ** 30 + 1e-9);
   return { mean, level: Math.max(0, Math.min(1, (db + 52) / 36)) };
 }

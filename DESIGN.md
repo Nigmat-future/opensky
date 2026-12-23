@@ -19,16 +19,18 @@ Opensky is for people who don’t want to learn another app. They say what they 
 
 The look comes from the name. Setup is a climb: it starts at night among dark peaks and ends above the clouds in daylight. After that Opensky gets out of the way and becomes one small bar in the color of the night sky. The peaks stay as the shape of your voice while it listens.
 
+That’s Night, the look everyone starts with. People can pick another one in Settings. See [Styles](#styles).
+
 ## Rules
 
 Cite these by number in reviews.
 
-1. **One main button per screen.** It’s white, sits at the bottom right and says what happens next: “Turn on microphone”, not “OK”.
+1. **One main button per screen.** It’s the one solid button, sits at the bottom right and says what happens next: “Turn on microphone”, not “OK”.
 2. **Never a dead end.** Every refusal, wrong click, lost connection and expired key has a screen that says what happened and offers the next step. Setup can always be finished.
 3. **Opensky picks, people can change it.** Show one recommendation, with “Suggested” on it. Keep the rest one level down. Nobody should have to know what a model is.
 4. **Ask only when a mistake would cost something.** Opening, finding, reading and filling in never ask. The question names the action, and the line under it shows exactly what will be sent, moved or paid. Silence means no.
 5. **Anything you can click, you can say,** except approving a payment or a deletion. Anything you can say, you can type. Any visible button can be reached with the keyboard.
-6. **Stop is always one step away** while Opensky is listening, working, recording or waiting. It’s a white circle in the same place every time.
+6. **Stop is always one step away** while Opensky is listening, working, recording or waiting. It’s a solid circle in the same place every time.
 7. **Say where things go.** When a voice, screen, key or message leaves the computer, name who receives it on the same screen.
 8. **Whole rows are buttons.** If a row has a switch or a “Turn on”, clicking anywhere on it works, including the circle.
 9. **Small until needed.** The bar is 240 by 42. It grows only to show something, and shrinks back.
@@ -58,20 +60,56 @@ Write as if you’re helping a friend who is good at their job and has no intere
 - Examples come from ordinary life: a budget, a folder of screenshots, a message to Sam. Someone should understand the example in one second.
 - Every string goes through `tr()` and needs a translation in [app/i18n.js](app/i18n.js). Leave room for text 40% longer. Names and typed text use `dir="auto"`.
 
+## Styles
+
+One app, three looks. People switch under **Style** in Settings, and every open window changes at once. Night is the start.
+
+| | Night | Native | Paper |
+| --- | --- | --- | --- |
+| Idea | Among peaks at night | Came with the computer | A horizon and what rises above it |
+| Surfaces | Night blue, always | The system’s material, light or dark with the system | Warm paper, always |
+| Main button | White | Blue | Black |
+| `accent` means | On, picked, the microphone | On, picked, the microphone | Opensky itself: the mark, the microphone, listening |
+| Voice shape | A ridge | Bars | A horizon that bends |
+| Behind setup | Mountains, from night to daylight | Nothing | A disc that rises and opens into the mark |
+| Icon line | 1.5 px | 1.25 px | 1.5 px |
+| Windows corners | 8, 8, 8, 8, 6 | 8, 8, 8, 4, 4 | 8, 8, 8, 8, 6 |
+| Logo | The peak | The same peak, one flat blue | The open disc |
+
+A style changes how things look, never what they say, where they are or what they do. Words, order, sizes of text, keys and behavior are the same in all three. The app’s icon in the Start menu and in the installer stays the same too.
+
+**How it works.** `<html data-style>` holds the name. In [tokens.json](design/tokens.json), `$value` is Night, and `native` or `paper` appears only where that style differs. A `light` value inside `native` follows the system. [style.js](app/style.js) keeps the choice and tells every window. [style-preload.js](app/style-preload.js) sets it before the first paint, so nothing flashes.
+
+**Change one style without touching the others.** Reach for a token first. If a style needs a different rule, write it as `:where([data-style="paper"]) .thing` directly below the shared rule, in the same file. `:where` adds no weight, so the order stays the only thing that decides.
+
+**Native on each system.**
+
+| System | Bar, sheets, menus, questions | Setup |
+| --- | --- | --- |
+| Windows 11, 22H2 or later | Acrylic, with `tint` over it | Mica |
+| Windows 11, earlier | `surface-top` | `surface-top` |
+| Windows 10 | `surface-top`, in a see-through window | The same |
+| macOS and Linux, for now | `surface-top` | `surface-top` |
+
+Turning off transparency effects, or asking for more contrast, gives `surface-solid` everywhere. [frame.js](app/frame.js) asks Windows for the material, and gives it back when people leave the style.
+
 ## Foundations
+
+What follows describes Night. The table above says where the others differ.
 
 ### Color
 
-Opensky’s own surfaces are always night blue with white text, in light mode and dark mode, so they’re easy to tell apart from the window underneath. The colors below are names in [tokens.json](design/tokens.json).
+Opensky’s own surfaces are night blue with white text, in light mode and dark mode, so they’re easy to tell apart from the window underneath. The colors below are names in [tokens.json](design/tokens.json).
 
 | Use | Token |
 | --- | --- |
 | Words to read first, then supporting words, then hints | `text`, `text-2`, `text-3` |
 | Bar, sheets and menus | `surface-top` to `surface-bottom`, top to bottom |
 | Fields set into a surface | `well` |
+| Cards in setup, and the stage in Native | `layer` |
 | Quiet buttons and their hover | `fill`, `fill-hover` |
-| The main button | `primary` with `on-light` text |
-| Switches that are on, a selected menu item, the microphone button | `accent` |
+| The main button | `primary` with `on-primary` text |
+| Switches that are on, a selected menu item, the microphone button | `accent` with `on-accent` |
 | Marks and the pointer, drawn over other apps | `mark`, with `mark-edge` and `mark-text` |
 | Listening, and the field you’re typing in | `ice` |
 | It worked | `ok` with a tick |
@@ -127,11 +165,11 @@ Draw icons on a 24 px grid with a rounded line and no fill. The line is 1.5 px a
 
 A screen isn’t finished until all of this is true.
 
-- Every control has a role, a name and a visible focus outline (2 px white, 3 px away).
+- Every control has a role, a name and a visible focus outline (2 px in `text`, 3 px away, 2 px in Native).
 - Tab follows reading order. Return presses the main button, except in an approval, where focus starts on the way out. Escape closes the top layer, and during a task it stops Opensky.
 - Changes of state are announced politely: “Listening”, “Working”, “Done”, the question, the reply. Progress isn’t announced more than once every few seconds.
 - Click targets are at least 30 px high in the bar and 38 px in setup.
-- Reduce Transparency and Increase Contrast swap the gradient for `surface-solid` and remove blur.
+- Reduce Transparency and Increase Contrast swap the gradient or material for `surface-solid` and remove blur.
 - At 200% text size, sheets grow downward and scroll. Nothing is cut off.
 - Dragging always has another way. In the permission step, people can press Return on the tile.
 - Sound is never the only signal.
@@ -170,7 +208,7 @@ Changing a rule or token needs its own pull request. Say what it fixes, and upda
 - `app/tokens.css`, the prototype or SCREENS.md don’t match their sources
 - a screen has no picture, no reason or no place in FLOWS.md
 - a component in COMPONENTS.md no longer exists in the prototype
-- a color pair falls below its contrast, or a text size below 13 px
+- a color pair falls below its contrast in any style, in light or dark mode, or a text size below 13 px
 - an app style file gains a raw color, text size or corner. [legacy.json](design/legacy.json) holds the number each older file may still have. It can only go down
 
 Tests can’t judge whether a screen is clear. Reviewers do, with the rules above.
@@ -209,6 +247,8 @@ Checked in December 2026 against the earlier app and the first version of this p
 | Paying and deleting need a click or a key | A video playing on the computer could say “Allow” |
 | The button says “Allow” | “Allow once” suggests there’s a hidden “always” |
 | Opensky waits 24 seconds, then cancels | Nobody should come back to find something was sent |
+| Style is a setting, and starts as Night | How something should look on your own screen is taste, so there’s no default that suits everyone. It’s one row, and it changes at once |
+| A style can’t change words, order or behavior | Help, pictures and habits stay true whichever one you pick |
 | Practice happens on the real desktop | Dark mode and tidying screenshots are useful, and easy to undo |
 | Opensky never restarts by itself to update | It could be in the middle of something |
 | Updates are on for everyone, after one message that names GitHub | Most people never look for one, and a notification is easy to miss. Nobody should learn later that Opensky contacted someone |
@@ -220,6 +260,7 @@ Checked in December 2026 against the earlier app and the first version of this p
 | --- | --- | --- |
 | The new look, on every screen | Yes | Test on real Windows and Linux desktops |
 | Built-in speech on Mac and Windows | Yes | Test on a real Windows PC. Linux |
+| Three styles, switched in Settings | Yes | Vibrancy for Native on a Mac. Pictures of Native and Paper in SCREENS.md |
 | Setup with voice first and practice | Yes | – |
 | Dragging Opensky into System Settings | Built | Test with a signed app. **+** in the list works too |
 | Approval by voice | Yes | – |

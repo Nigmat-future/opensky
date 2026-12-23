@@ -6,6 +6,12 @@
   position: relative;
   width: 720px;
 }
+:where([data-style="native"]) #win {
+  background: var(--surface);
+}
+:where([data-style="paper"]) #win {
+  background: var(--color-surface-solid);
+}
 #sky {
   background: linear-gradient(
     var(--color-surface-top),
@@ -15,6 +21,14 @@
   inset: 0;
   position: absolute;
   width: 100%;
+}
+:where([data-style="paper"]) #sky {
+  background: none;
+  transition: opacity var(--motion-arrive);
+}
+/* Cards need a quiet page. The horizon waits behind them. */
+:where([data-style="paper"]) #win:has(.copy.top) #sky {
+  opacity: 0;
 }
 #scrim {
   background: linear-gradient(
@@ -27,6 +41,10 @@
 }
 .bright #scrim {
   opacity: 0;
+}
+:where([data-style="native"]) #sky,
+:where([data-style="native"], [data-style="paper"]) #scrim {
+  display: none;
 }
 #win::after {
   border-radius: inherit;
@@ -74,7 +92,7 @@
   background: var(--color-fill-hover);
 }
 
-/* Altimeter */
+/* How far you have climbed */
 #rail {
   height: 368px;
   left: 20px;
@@ -84,7 +102,7 @@
   width: 20px;
 }
 #rail i {
-  background: var(--color-primary);
+  background: var(--color-text);
   height: 1.5px;
   left: 0;
   opacity: 0.3;
@@ -103,6 +121,9 @@
   opacity: 1;
   transition: top var(--motion-climb) var(--ease-out);
   width: 20px;
+}
+:where([data-style="native"], [data-style="paper"]) #rail #needle {
+  background: var(--color-accent);
 }
 
 /* Words arrive one after the other, heading first. */
@@ -156,10 +177,11 @@ h1 {
   bottom: auto;
   top: 56px;
 }
-.bright .copy h1 {
+/* Only the night view ends in daylight. */
+:where([data-style="night"]) .bright .copy h1 {
   color: var(--color-on-light);
 }
-.bright .copy .sub {
+:where([data-style="night"]) .bright .copy .sub {
   color: var(--color-on-light-2);
 }
 .foot {
@@ -179,9 +201,9 @@ h1 {
   min-height: 42px;
   padding: 8px 22px;
 }
-.bright .foot .btn.pri {
+:where([data-style="night"]) .bright .foot .btn.pri {
   background: var(--color-accent);
-  color: var(--color-text);
+  color: var(--color-on-accent);
 }
 .rnd.back {
   height: 38px;
@@ -193,7 +215,7 @@ h1 {
 .win .rnd.back {
   border-radius: var(--radius-pill);
 }
-.bright .rnd.back {
+:where([data-style="night"]) .bright .rnd.back {
   background: color-mix(in srgb, var(--color-on-light) 12%, transparent);
   color: var(--color-on-light);
 }
@@ -206,6 +228,11 @@ h1 {
   right: 40px;
   top: 50px;
 }
+:where([data-style="native"]) .stage {
+  background: var(--color-layer);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
 
 /* The bar, as it looks on the desktop */
 .sample {
@@ -216,6 +243,9 @@ h1 {
   height: 46px;
   padding: 0 8px 0 9px;
   width: 372px;
+}
+:where([data-style="native"]) .sample {
+  background: var(--color-surface-solid);
 }
 .sample img {
   border-radius: var(--radius-small);
@@ -239,6 +269,7 @@ h1 {
   animation: call 3.6s var(--ease-out) infinite;
   background: var(--color-accent);
   border-radius: 50%;
+  color: var(--color-on-accent);
   display: grid;
   height: 112px;
   place-items: center;
@@ -246,12 +277,28 @@ h1 {
   transition: background var(--motion-quick);
   width: 112px;
 }
+:where([data-style="native"]) .micbig {
+  height: 96px;
+  width: 96px;
+}
+/* The disc behind it is the only thing in the signal color. */
+:where([data-style="paper"]) .micbig {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
 .micbig:hover {
-  background: var(--color-sky);
+  background: var(--color-accent-hover);
+}
+:where([data-style="paper"]) .micbig:hover {
+  background: var(--color-primary-hover);
 }
 .micbig svg {
   stroke-width: 2.5px;
   width: 44px;
+}
+:where([data-style="native"]) .micbig svg {
+  stroke-width: 2px;
+  width: 38px;
 }
 @keyframes call {
   from {
@@ -267,6 +314,10 @@ h1 {
   background: var(--color-off);
   box-shadow: 0 0 0 12px var(--color-fill);
 }
+:where([data-style="native"]) .micbig.no {
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  color: var(--color-text-2);
+}
 .micbig.no::after {
   background: var(--color-primary);
   border-radius: var(--radius-small);
@@ -277,6 +328,14 @@ h1 {
   transform: rotate(45deg);
   width: 56px;
 }
+:where([data-style="native"]) .micbig.no::after {
+  background: var(--color-text-2);
+  height: 2px;
+  width: 54px;
+}
+:where([data-style="paper"]) .micbig.no::after {
+  background: var(--color-on-primary);
+}
 
 /* Things to say */
 .paper {
@@ -286,6 +345,16 @@ h1 {
   color: var(--color-on-light);
   display: block;
   overflow: hidden;
+}
+:where([data-style="native"]) .paper {
+  background: var(--color-key-face);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+:where([data-style="paper"]) .paper {
+  background: var(--color-key-face);
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 16px 40px -24px var(--color-shadow);
 }
 .paper h2 {
   border-bottom: 1px solid
@@ -336,22 +405,34 @@ h1 {
 }
 .way {
   align-items: center;
-  background: color-mix(in srgb, var(--color-surface-solid) 94%, transparent);
+  background: var(--color-layer);
   border-radius: var(--radius-card);
   box-shadow: inset 0 0 0 1px var(--color-line);
   display: flex;
   gap: 16px;
   padding: 12px 18px;
   text-align: left;
-  transition: box-shadow var(--motion-quick);
+  transition:
+    background var(--motion-quick),
+    box-shadow var(--motion-quick);
 }
 .way:hover {
   box-shadow: inset 0 0 0 1.5px var(--color-ice);
+}
+:where([data-style="native"]) .way:hover {
+  background: var(--color-fill-hover);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+:where([data-style="paper"]) .way:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-primary);
 }
 .way svg {
   color: var(--color-ice);
   flex: none;
   width: 26px;
+}
+:where([data-style="paper"]) .way svg {
+  color: var(--color-text);
 }
 .way strong {
   display: block;
@@ -373,10 +454,30 @@ h1 {
   grid-row: 1 / 4;
   padding: 26px;
 }
+:where([data-style="native"]) .way.big {
+  background: var(--color-layer);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+:where([data-style="native"]) .way.big:hover {
+  background: var(--color-fill-hover);
+}
+:where([data-style="paper"]) .way.big {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+:where([data-style="paper"]) .way.big:hover {
+  box-shadow: inset 0 0 0 2px var(--color-sky);
+}
 .way.big > svg {
   color: var(--color-text);
   margin-bottom: auto;
   width: 34px;
+}
+:where([data-style="native"]) .way.big > svg {
+  color: var(--color-ice);
+}
+:where([data-style="paper"]) .way.big > svg {
+  color: var(--color-sky);
 }
 .way.big strong {
   font-family: var(--large);
@@ -387,6 +488,12 @@ h1 {
   color: var(--color-text);
   font-size: var(--size-body);
   margin-top: 4px;
+}
+:where([data-style="native"]) .way.big small {
+  color: var(--color-text-2);
+}
+:where([data-style="paper"]) .way.big small {
+  color: color-mix(in srgb, var(--color-on-primary) 78%, transparent);
 }
 .way em {
   background: color-mix(in srgb, var(--color-surface-solid) 40%, transparent);
@@ -399,13 +506,20 @@ h1 {
   right: 20px;
   top: 24px;
 }
+:where([data-style="native"]) .way em {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+:where([data-style="paper"]) .way em {
+  background: color-mix(in srgb, var(--color-on-primary) 16%, transparent);
+}
 .way.big {
   position: relative;
 }
 
 /* Cards */
 .card {
-  background: color-mix(in srgb, var(--color-surface-solid) 94%, transparent);
+  background: var(--color-layer);
   border-radius: var(--radius-sheet);
   box-shadow: inset 0 0 0 1px var(--color-line);
   left: 72px;
@@ -470,6 +584,16 @@ h1 {
   right: 40px;
   top: 96px;
 }
+:where([data-style="native"]) .keys {
+  background: var(--color-layer);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  gap: 14px;
+  height: 332px;
+  justify-content: center;
+  padding: 0 40px;
+  top: 50px;
+}
 .kc {
   background: var(--color-key-face);
   border-radius: var(--radius-sheet);
@@ -491,6 +615,17 @@ h1 {
     box-shadow 140ms,
     transform 140ms;
 }
+:where([data-style="native"]) .kc {
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 3px 0 var(--color-key-side);
+  height: 108px;
+}
+:where([data-style="paper"]) .kc {
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 4px 0 var(--color-key-side);
+}
 .kc.wide {
   flex: 2.7;
   max-width: none;
@@ -502,6 +637,14 @@ h1 {
 .kc.down {
   box-shadow: 0 1px 0 var(--color-key-side);
   transform: translateY(3px);
+}
+:where([data-style="native"], [data-style="paper"]) .kc.down {
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 1px 0 var(--color-key-side);
+}
+:where([data-style="native"]) .kc.down {
+  transform: translateY(2px);
 }
 
 /* Ready */
@@ -520,6 +663,15 @@ h1 {
   top: 74px;
   width: 104px;
 }
+:where([data-style="native"]) .logo {
+  left: 324px;
+  top: 118px;
+  z-index: 1;
+}
+/* The disc has risen and is now the mark, drawn by the horizon. */
+:where([data-style="paper"]) .logo {
+  display: none;
+}
 .sum {
   display: flex;
   flex-wrap: wrap;
@@ -528,6 +680,25 @@ h1 {
   position: absolute;
   right: 40px;
   top: 196px;
+}
+:where([data-style="native"]) .sum {
+  align-content: flex-end;
+  background: var(--color-layer);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  height: 332px;
+  justify-content: center;
+  padding: 0 24px 72px;
+  top: 50px;
+}
+:where([data-style="paper"]) .sum {
+  align-items: flex-start;
+  bottom: 236px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 8px;
+  right: auto;
+  top: auto;
 }
 .sum > * {
   align-items: center;
@@ -541,8 +712,22 @@ h1 {
   min-height: 38px;
   padding: 7px 16px 7px 11px;
 }
+:where([data-style="native"]) .sum > * {
+  background: var(--color-layer);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+:where([data-style="paper"]) .sum > * {
+  background: var(--color-daylight);
+  box-shadow: 0 0 0 1px var(--color-line);
+}
 .sum button {
   background: color-mix(in srgb, var(--color-warn) 30%, var(--color-primary));
+}
+:where([data-style="native"]) .sum button {
+  background: color-mix(in srgb, var(--color-warn) 14%, var(--color-layer));
+}
+:where([data-style="paper"]) .sum button {
+  background: color-mix(in srgb, var(--color-warn) 16%, var(--color-daylight));
 }
 .sum u {
   text-underline-offset: 3px;

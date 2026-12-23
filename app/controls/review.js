@@ -9,6 +9,7 @@ const {
 const { question } = require("./question");
 const { clickPatch } = require("./map");
 const { framed, frameWindow } = require("../frame");
+const { styleArguments } = require("../style");
 const { everywhere, onTop } = require("../visibility");
 
 // Compare the same patch of the proposed and current view. This catches a
@@ -190,6 +191,7 @@ function approve(
         // The hidden panel must decode the preview before it can be shown.
         backgroundThrottling: false,
         preload: path.join(__dirname, "review-preload.js"),
+        additionalArguments: styleArguments(),
       },
     });
     frameWindow(panel);

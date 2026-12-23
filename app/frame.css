@@ -1,5 +1,10 @@
 /* Added to a panel when Windows draws its corners, edge and shadow. The window
    is exactly as large as the panel, so the panel can't change size slowly. */
+:root {
+  /* The window can be a pixel wider than the panel. After a change of style,
+     that edge would still show the old color. */
+  background: var(--color-surface-solid);
+}
 :root body > main {
   border-radius: 0;
   box-shadow: none;

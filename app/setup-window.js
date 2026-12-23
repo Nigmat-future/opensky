@@ -8,6 +8,7 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { framed, frameWindow } = require("./frame");
+const { art, styleArguments } = require("./style");
 const { Speech } = require("./speech");
 const { everywhere } = require("./visibility");
 
@@ -97,6 +98,7 @@ class Setup {
       if (win && !win.isDestroyed()) win.webContents.send("setup", name, data);
   }
   create(file, options) {
+    const kind = file === "setup" ? "mica" : "acrylic";
     const win = new BrowserWindow({
       frame: false,
       transparent: true,
@@ -104,17 +106,18 @@ class Setup {
       maximizable: false,
       fullscreenable: false,
       hasShadow: mac,
-      ...framed(),
+      ...framed(kind),
       show: false,
       title: "Opensky",
       webPreferences: {
         preload: path.join(__dirname, "setup-preload.js"),
+        additionalArguments: styleArguments(),
         sandbox: true,
         contextIsolation: true,
       },
       ...options,
     });
-    frameWindow(win);
+    frameWindow(win, kind);
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (event) => event.preventDefault());
     win.loadFile(path.join(__dirname, file + ".html"));
@@ -305,7 +308,7 @@ class Setup {
   drag(event) {
     if (event.sender !== this.helper?.webContents) return;
     const icon = nativeImage
-      .createFromPath(path.join(__dirname, "../assets/icon.png"))
+      .createFromPath(art("icon.png"))
       .resize({ width: 74, height: 74 });
     event.sender.startDrag({ file: this.bundle(), icon });
   }

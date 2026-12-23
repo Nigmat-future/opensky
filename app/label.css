@@ -146,6 +146,13 @@
   stroke-linejoin: round;
   stroke-width: 7;
 }
+:where([data-style="paper"]) .pointer path {
+  fill-opacity: 1;
+}
+/* The shape that opens the paper mark. Its tip is in the same place. */
+:where([data-style="paper"]) :is(.label, .pointer) path {
+  d: path("M29 100 65 29q4-5 7 1l36 70-39.500-19z");
+}
 @keyframes pointer-fade {
   from {
     opacity: 0;

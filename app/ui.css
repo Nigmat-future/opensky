@@ -15,6 +15,19 @@
     var(--color-surface-bottom)
   );
 }
+/* People choose a style in Settings: night, native or paper. Colors come from
+   design/tokens.json. Where a style needs more than another color, its rule
+   stands right below the one it changes. “:where” keeps both equally strong,
+   so states such as :hover still win. */
+:root:where([data-style="native"], [data-style="paper"]) {
+  --surface: var(--color-surface-top);
+}
+:root:where([data-style="native"]) {
+  color-scheme: light dark;
+}
+:root:where([data-style="paper"]) {
+  color-scheme: light;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
     --surface: var(--color-surface-solid);
@@ -60,12 +73,21 @@ button:disabled {
 img {
   -webkit-user-drag: none;
 }
+:where([data-style="native"]) img[src$="/icon.svg"] {
+  content: url("../assets/native/icon.svg");
+}
+:where([data-style="paper"]) img[src$="/icon.svg"] {
+  content: url("../assets/paper/icon.svg");
+}
 [hidden] {
   display: none !important;
 }
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-text);
   outline-offset: 3px;
+}
+:where([data-style="native"]) :focus-visible {
+  outline-offset: 2px;
 }
 svg.i {
   fill: none;
@@ -73,6 +95,9 @@ svg.i {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5px;
+}
+:where([data-style="native"]) svg.i {
+  stroke-width: 1.25px;
 }
 /* One line weight on screen, however large the icon is drawn. */
 svg.i * {
@@ -99,13 +124,16 @@ svg.i * {
 }
 .btn.pri {
   background: var(--color-primary);
-  color: var(--color-on-light);
+  color: var(--color-on-primary);
 }
 .btn.pri:hover {
-  background: var(--color-key-face);
+  background: var(--color-primary-hover);
 }
 .btn.sec {
   background: var(--color-fill);
+}
+:where([data-style="native"]) .btn.sec {
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 .btn.sec:hover {
   background: var(--color-fill-hover);
@@ -155,13 +183,18 @@ svg.i * {
 }
 .rnd.mic {
   background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 .rnd.mic:hover {
-  background: var(--color-sky);
+  background: var(--color-accent-hover);
 }
 .rnd.stop {
   background: var(--color-primary);
-  color: var(--color-on-light);
+  color: var(--color-on-primary);
+}
+:where([data-style="native"]) .rnd.stop {
+  background: var(--color-text);
+  color: var(--color-surface-solid);
 }
 
 /* Status circle. The shape carries the meaning, not only the color. */
@@ -185,7 +218,7 @@ svg.i * {
   box-shadow: none;
 }
 .st.ok::after {
-  border: solid var(--color-on-light);
+  border: solid var(--color-on-status);
   border-width: 0 0 2.2px 2.2px;
   content: "";
   height: 5px;
@@ -197,7 +230,7 @@ svg.i * {
   box-shadow: none;
 }
 .st.no::after {
-  background: var(--color-on-light);
+  background: var(--color-on-status);
   content: "";
   height: 2.4px;
   width: 9px;
@@ -285,6 +318,9 @@ button.ln:disabled {
   transition: background var(--motion-quick);
   width: 36px;
 }
+:where([data-style="native"]) .sw {
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+}
 .sw::after {
   background: var(--color-primary);
   border-radius: 50%;
@@ -296,13 +332,36 @@ button.ln:disabled {
   transition: transform var(--motion-move) var(--ease-out);
   width: 17px;
 }
+:where([data-style="native"]) .sw::after {
+  background: var(--color-text-2);
+  height: 13px;
+  left: 4px;
+  top: 4px;
+  transition-duration: var(--motion-quick);
+  width: 13px;
+}
+:where([data-style="paper"]) .sw::after {
+  background: var(--color-on-primary);
+}
 [aria-checked="true"] > .sw,
 [aria-checked="true"] .r > .sw {
   background: var(--color-accent);
 }
+:where([data-style="native"]) [aria-checked="true"] > .sw,
+:where([data-style="native"]) [aria-checked="true"] .r > .sw {
+  box-shadow: none;
+}
+:where([data-style="paper"]) [aria-checked="true"] > .sw,
+:where([data-style="paper"]) [aria-checked="true"] .r > .sw {
+  background: var(--color-primary);
+}
 [aria-checked="true"] > .sw::after,
 [aria-checked="true"] .r > .sw::after {
   transform: translateX(15px);
+}
+:where([data-style="native"]) [aria-checked="true"] > .sw::after,
+:where([data-style="native"]) [aria-checked="true"] .r > .sw::after {
+  background: var(--color-on-primary);
 }
 .seg {
   background: var(--color-well);
@@ -322,6 +381,9 @@ button.ln:disabled {
   background: var(--color-fill-hover);
   color: var(--color-text);
   font-weight: 600;
+}
+:where([data-style="paper"]) .seg button[aria-checked="true"] {
+  background: var(--color-key-face);
 }
 .seg button:focus-visible {
   outline-offset: 1px;
@@ -393,10 +455,20 @@ button.ln:disabled {
   user-select: text;
   width: 100%;
 }
+:where([data-style="native"]) :is(.field, .area, .find) {
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    inset 0 -1px 0 var(--color-outline);
+}
 .field:focus,
 .area:focus,
 .find:focus {
   box-shadow: inset 0 0 0 2px var(--color-ice);
+}
+:where([data-style="native"]) :is(.field, .area, .find):focus {
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    inset 0 -2px 0 var(--color-ice);
 }
 .field::placeholder,
 .area::placeholder,
@@ -543,6 +615,11 @@ button.ln:disabled {
   min-width: 44px;
   padding: 0 13px;
   place-items: center;
+}
+:where([data-style="native"], [data-style="paper"]) .caps b {
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 2px 0 var(--color-key-side);
 }
 .sr {
   clip-path: inset(50%);

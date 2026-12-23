@@ -1,6 +1,6 @@
-// The view in setup. One number, the height, decides everything: at 0 it is
-// night at the foot of the mountains, at 1 it is morning above the clouds.
-// It moves only while you climb. Between steps the picture is still.
+// The view in setup. One number, the height, decides everything. It moves only
+// while you go forward or back. Between steps the picture is still. Each style
+// has a view of its own, and the native style has none.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
@@ -111,16 +111,145 @@ function grain() {
   c.putImageData(image, 0, 0);
   return canvas;
 }
+// At 0 it is night at the foot of the mountains, at 1 it is morning above the
+// clouds.
+let clouds, dust;
+function drawMountains(c, up) {
+  clouds ??= [sheet(5), sheet(23), sheet(61)];
+  dust ??= grain();
+  const half = up < 0.5 ? 0 : 1;
+  const t = (up - half * 0.5) / 0.5;
+  const [top, middle, horizon, ink] = light[half].map((color, i) =>
+    mix(color, light[half + 1][i], t),
+  );
+  let g = c.createLinearGradient(0, 0, 0, 430);
+  g.addColorStop(0, css(top));
+  g.addColorStop(0.6, css(middle));
+  g.addColorStop(1, css(horizon));
+  c.fillStyle = g;
+  c.fillRect(0, 0, 720, 600);
+  const stars = 1 - smooth(0.05, 0.4, up);
+  if (stars > 0)
+    for (let i = 0; i < 64; i++) {
+      const y = hash(i + 9) * 250;
+      const shine = (0.12 + 0.5 * hash(i + 50) ** 2) * (1 - y / 290);
+      c.fillStyle = `rgba(225,234,248,${stars * shine})`;
+      c.beginPath();
+      c.arc(hash(i) * 720, y + up * 60, 0.45 + hash(i + 200) * 0.45, 0, 7);
+      c.fill();
+    }
+  // Light comes from behind the range, wide and low, never as a spot.
+  c.save();
+  c.translate(500, 372 + up * 20);
+  c.scale(1, 0.34);
+  g = c.createRadialGradient(0, 0, 0, 0, 0, 520);
+  g.addColorStop(0, css(mix(horizon, [255, 246, 232], 0.45), 0.42));
+  g.addColorStop(1, css(horizon, 0));
+  c.fillStyle = g;
+  c.fillRect(-520, -520, 1040, 1040);
+  c.restore();
+  // Climbing, the near ranges sink below you and the far ones stay in sight.
+  const above = smooth(0.62, 1, up);
+  for (const [depth, range] of ranges.entries()) {
+    const y = range.y + up * 14 * depth + above * depth * depth * 34;
+    const color = mix(mix(horizon, middle, 0.3), ink, range.near);
+    const air = mix(color, horizon, 0.34 * (1 - range.near));
+    c.beginPath();
+    c.moveTo(0, 600);
+    for (let i = 0; i <= 360; i++) c.lineTo(i * 2, y - range.heights[i]);
+    c.lineTo(720, 600);
+    c.closePath();
+    g = c.createLinearGradient(0, y - 100, 0, y + 70);
+    g.addColorStop(0, css(color));
+    g.addColorStop(1, css(air));
+    c.fillStyle = g;
+    c.fill();
+  }
+  if (above > 0) {
+    for (let r = 0; r < 4; r++)
+      for (let i = 0; i < 3; i++) {
+        const scale = 1 + r * 0.3;
+        const x = i * 300 - 260 + r * 97 - up * 40;
+        const y = 338 + r * 46 + (1 - above) * 190;
+        c.globalAlpha = above * (0.55 + r * 0.12);
+        c.drawImage(clouds[(i + r) % 3], x, y, 640 * scale, 160 * scale);
+      }
+    c.globalAlpha = 1;
+    g = c.createLinearGradient(0, 380, 0, 520);
+    g.addColorStop(0, "rgba(241,245,250,0)");
+    g.addColorStop(1, `rgba(241,245,250,${0.97 * above})`);
+    c.fillStyle = g;
+    c.fillRect(0, 380, 720, 220);
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = dust.pattern ??= c.createPattern(dust, "repeat");
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+}
+// At 0 the disc is still below the horizon, at 1 it has risen and opened into
+// the mark.
+const horizon = 392;
+const disc = { x: 540, r: 118 };
+// The opening in the mark, on a disc with a radius of 60 around 0, 0.
+const opening = [
+  [-33.75, -33.75],
+  [-5.59, 59.74],
+  [0.68, 60],
+  [15, 15],
+  [60, 0.68],
+  [59.74, -5.59],
+];
+function drawDisc(c, up) {
+  const style = getComputedStyle(c.canvas);
+  const color = (name) => style.getPropertyValue("--color-" + name);
+  // The ground is a shade deeper than the sky. Words stand on it.
+  c.fillStyle = color("fill");
+  c.globalAlpha = 0.55;
+  c.fillRect(0, horizon, 720, 596 - horizon);
+  c.globalAlpha = 1;
+  // A thin arc shows at the start, so there is something to follow.
+  // It stays low while there are things to press, and rises on the last step.
+  const risen = 0.5 * up + 0.5 * smooth(0.5, 1, up);
+  const y = horizon + disc.r - 26 - risen * (disc.r * 2 + 22);
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, 720, horizon);
+  c.clip();
+  c.fillStyle = color("accent");
+  c.beginPath();
+  c.arc(disc.x, y, disc.r, 0, 2 * Math.PI);
+  c.fill();
+  const open = smooth(0.72, 1, up);
+  if (open > 0) {
+    // It opens from the edge inward, along the way a pointer flies.
+    const size = (disc.r / 60) * 1.01;
+    const away = (1 - open) * 95;
+    c.beginPath();
+    for (const [px, py] of opening)
+      c.lineTo(disc.x + (px + away) * size, y + (py + away) * size);
+    c.closePath();
+    c.globalCompositeOperation = "destination-out";
+    c.fill();
+  }
+  c.restore();
+  c.fillStyle = color("outline");
+  c.fillRect(0, horizon - 0.5, 720, 1);
+}
+// The paper view is all edges, so it uses every pixel of a sharp screen.
+const views = {
+  night: { draw: drawMountains, sharp: 2 },
+  paper: { draw: drawDisc, sharp: 3 },
+};
 class Sky {
   constructor(canvas) {
     this.canvas = canvas;
     this.height = this.target = 0;
     this.still = matchMedia("(prefers-reduced-motion: reduce)");
-    this.clouds = [sheet(5), sheet(23), sheet(61)];
-    this.grain = grain();
     document.addEventListener("visibilitychange", () => this.run());
     // Another display can need more pixels.
     window.addEventListener("resize", () => this.run());
+    new MutationObserver(() => this.run()).observe(document.documentElement, {
+      attributeFilter: ["data-style"],
+    });
   }
   climb(to) {
     this.from = this.height;
@@ -144,81 +273,18 @@ class Sky {
     this.frame = requestAnimationFrame(step);
   }
   draw() {
-    const { canvas, height: up } = this;
-    const ratio = Math.min(2, devicePixelRatio) || 1;
+    const view = views[document.documentElement.dataset.style];
+    if (!view) return;
+    const { canvas } = this;
+    const ratio = Math.min(view.sharp, devicePixelRatio) || 1;
     const width = Math.round(720 * ratio);
     if (canvas.width !== width) {
       canvas.width = width;
       canvas.height = Math.round(596 * ratio);
     }
     const c = canvas.getContext("2d");
-    const half = up < 0.5 ? 0 : 1;
-    const t = (up - half * 0.5) / 0.5;
-    const [top, middle, horizon, ink] = light[half].map((color, i) =>
-      mix(color, light[half + 1][i], t),
-    );
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    let g = c.createLinearGradient(0, 0, 0, 430);
-    g.addColorStop(0, css(top));
-    g.addColorStop(0.6, css(middle));
-    g.addColorStop(1, css(horizon));
-    c.fillStyle = g;
-    c.fillRect(0, 0, 720, 600);
-    const stars = 1 - smooth(0.05, 0.4, up);
-    if (stars > 0)
-      for (let i = 0; i < 64; i++) {
-        const y = hash(i + 9) * 250;
-        const shine = (0.12 + 0.5 * hash(i + 50) ** 2) * (1 - y / 290);
-        c.fillStyle = `rgba(225,234,248,${stars * shine})`;
-        c.beginPath();
-        c.arc(hash(i) * 720, y + up * 60, 0.45 + hash(i + 200) * 0.45, 0, 7);
-        c.fill();
-      }
-    // Light comes from behind the range, wide and low, never as a spot.
-    c.save();
-    c.translate(500, 372 + up * 20);
-    c.scale(1, 0.34);
-    g = c.createRadialGradient(0, 0, 0, 0, 0, 520);
-    g.addColorStop(0, css(mix(horizon, [255, 246, 232], 0.45), 0.42));
-    g.addColorStop(1, css(horizon, 0));
-    c.fillStyle = g;
-    c.fillRect(-520, -520, 1040, 1040);
-    c.restore();
-    // Climbing, the near ranges sink below you and the far ones stay in sight.
-    const above = smooth(0.62, 1, up);
-    for (const [depth, range] of ranges.entries()) {
-      const y = range.y + up * 14 * depth + above * depth * depth * 34;
-      const color = mix(mix(horizon, middle, 0.3), ink, range.near);
-      const air = mix(color, horizon, 0.34 * (1 - range.near));
-      c.beginPath();
-      c.moveTo(0, 600);
-      for (let i = 0; i <= 360; i++) c.lineTo(i * 2, y - range.heights[i]);
-      c.lineTo(720, 600);
-      c.closePath();
-      g = c.createLinearGradient(0, y - 100, 0, y + 70);
-      g.addColorStop(0, css(color));
-      g.addColorStop(1, css(air));
-      c.fillStyle = g;
-      c.fill();
-    }
-    if (above > 0) {
-      for (let r = 0; r < 4; r++)
-        for (let i = 0; i < 3; i++) {
-          const scale = 1 + r * 0.3;
-          const x = i * 300 - 260 + r * 97 - up * 40;
-          const y = 338 + r * 46 + (1 - above) * 190;
-          c.globalAlpha = above * (0.55 + r * 0.12);
-          c.drawImage(this.clouds[(i + r) % 3], x, y, 640 * scale, 160 * scale);
-        }
-      c.globalAlpha = 1;
-      g = c.createLinearGradient(0, 380, 0, 520);
-      g.addColorStop(0, "rgba(241,245,250,0)");
-      g.addColorStop(1, `rgba(241,245,250,${0.97 * above})`);
-      c.fillStyle = g;
-      c.fillRect(0, 380, 720, 220);
-    }
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = this.grain.pattern ??= c.createPattern(this.grain, "repeat");
-    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.clearRect(0, 0, 720, 596);
+    view.draw(c, this.height);
   }
 }
