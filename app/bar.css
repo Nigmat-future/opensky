@@ -114,6 +114,9 @@
 .head .rnd {
   background: none;
 }
+.head .rnd:last-child {
+  margin-left: auto;
+}
 .head .rnd:hover {
   background: var(--color-fill);
 }

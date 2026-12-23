@@ -154,12 +154,10 @@ svg.i * {
   width: 16px;
 }
 .rnd.mic {
-  background: linear-gradient(
-    160deg,
-    var(--color-ice),
-    var(--color-sky) 60%,
-    var(--color-indigo)
-  );
+  background: var(--color-accent);
+}
+.rnd.mic:hover {
+  background: var(--color-sky);
 }
 .rnd.stop {
   background: var(--color-primary);
@@ -534,9 +532,9 @@ button.ln:disabled {
   box-shadow: inset 0 0 0 2px var(--color-ice);
 }
 .caps b {
-  background: linear-gradient(var(--color-primary), var(--color-key-face));
+  background: var(--color-key-face);
   border-radius: var(--radius-control);
-  box-shadow: 0 4px 0 var(--color-key-side);
+  box-shadow: 0 2px 0 var(--color-key-side);
   color: var(--color-on-light);
   display: grid;
   font-size: var(--size-body);

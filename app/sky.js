@@ -1,5 +1,6 @@
 // The view in setup. One number, the height, decides everything: at 0 it is
-// night at the foot of the mountains, at 1 it is daylight above the clouds.
+// night at the foot of the mountains, at 1 it is morning above the clouds.
+// It moves only while you climb. Between steps the picture is still.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
@@ -7,44 +8,107 @@ const smooth = (from, to, x) => {
   const t = Math.max(0, Math.min(1, (x - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
-// Sky at the top, middle and horizon, and the color of the nearest peaks.
+// Sky at the top, middle and horizon, and the color of the nearest range.
 const light = [
-  ["#050a1c", "#0e2554", "#3a72b4", "#040819"],
-  ["#08205a", "#1d5dc0", "#8fcbf6", "#051233"],
-  ["#0f5bd6", "#49a5f8", "#d9f2ff", "#123c86"],
+  ["#0a1222", "#15294a", "#456b98", "#0a1322"],
+  ["#152c52", "#38659b", "#a3bfd6", "#11223f"],
+  ["#3b70ad", "#8ab2d6", "#e9eff4", "#315a8c"],
 ].map((row) => row.map(hex));
-const rows = [
-  [292, 150, 0.011, 3],
-  [342, 140, 0.0125, 41],
-  [396, 128, 0.0105, 87],
-  [462, 112, 0.0095, 133],
-  [540, 96, 0.008, 211],
-].map(([y, tall, rate, seed]) => ({
+// Every summit is placed by hand: where it stands, how high it is and how far
+// its slopes reach. The highest one stays right of the words. “near” says how
+// little air lies in front of a range.
+const ranges = [
+  {
+    y: 372,
+    near: 0.2,
+    peaks: [
+      [70, 40, 170],
+      [215, 24, 130],
+      [330, 48, 150],
+      [486, 118, 210],
+      [566, 74, 140],
+      [690, 52, 130],
+    ],
+  },
+  {
+    y: 424,
+    near: 0.42,
+    peaks: [
+      [-10, 66, 190],
+      [150, 38, 130],
+      [300, 30, 140],
+      [420, 46, 130],
+      [628, 96, 200],
+      [735, 50, 120],
+    ],
+  },
+  {
+    y: 486,
+    near: 0.7,
+    peaks: [
+      [96, 62, 190],
+      [250, 34, 140],
+      [398, 76, 210],
+      [548, 40, 150],
+      [712, 72, 180],
+    ],
+  },
+  {
+    y: 556,
+    near: 0.95,
+    peaks: [
+      [-20, 26, 240],
+      [250, 38, 300],
+      [560, 46, 280],
+      [740, 30, 160],
+    ],
+  },
+].map(({ y, near, peaks }, depth) => ({
   y,
-  tall,
-  heights: Array.from({ length: 241 }, (_, i) => ridge(i * 3 * rate, seed)),
+  near,
+  heights: Array.from({ length: 361 }, (_, i) => {
+    const x = i * 2;
+    // Slopes run into each other instead of meeting in a straight cut.
+    const rise = peaks.reduce((sum, [at, tall, reach]) => {
+      const bend = (noise(x / 60 + depth * 31) - 0.5) * 26;
+      const far = Math.min(1, Math.abs(x + bend - at) / reach);
+      return sum + (tall * (1 - far) ** 1.35) ** 3;
+    }, 0);
+    const rock =
+      noise(x / 17 + depth * 53) - 0.5 + noise(x / 7 + depth * 71) / 3;
+    return Math.cbrt(rise) + rock * (3 + Math.cbrt(rise) * 0.08);
+  }),
 }));
-function puff(seed, flat) {
+function sheet(seed) {
   const canvas = document.createElement("canvas");
-  canvas.width = 420;
-  canvas.height = 200;
+  canvas.width = 640;
+  canvas.height = 160;
   const c = canvas.getContext("2d");
-  for (const [color, drop] of [
-    ["130,178,232", 14],
-    ["255,255,255", 0],
-  ])
-    for (let i = 0; i < 64; i++) {
-      const u = hash(seed + i) + hash(seed + i + 99) - 1;
-      const x = 210 + u * 165;
-      const r = (16 + hash(seed + i * 3) * 36) * (1 - Math.abs(u) * 0.5);
-      const y =
-        142 - hash(seed + i * 7) * (flat ? 20 : 74) * (1 - Math.abs(u)) + drop;
-      const g = c.createRadialGradient(x, y - r * 0.25, 0, x, y, r);
-      g.addColorStop(0, `rgba(${color},.5)`);
-      g.addColorStop(1, `rgba(${color},0)`);
-      c.fillStyle = g;
-      c.fillRect(x - r, y - r, 2 * r, 2 * r);
-    }
+  for (let i = 0; i < 70; i++) {
+    const u = hash(seed + i) + hash(seed + i + 99) - 1;
+    const x = 320 + u * 250;
+    const r = (34 + hash(seed + i * 3) * 46) * (1 - Math.abs(u) * 0.6);
+    const y = 92 - hash(seed + i * 7) * 26 * (1 - Math.abs(u));
+    c.setTransform(1, 0, 0, 0.5, 0, y * 0.5);
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(255,255,255,.34)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  return canvas;
+}
+// A trace of grain. Without it, a dark gradient this large shows its steps.
+function grain() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const c = canvas.getContext("2d");
+  const image = c.createImageData(128, 128);
+  for (let i = 0; i < 128 * 128; i++) {
+    image.data.fill(hash(i + 0.5) > 0.5 ? 255 : 0, i * 4, i * 4 + 3);
+    image.data[i * 4 + 3] = hash(i + 7.3) * 7;
+  }
+  c.putImageData(image, 0, 0);
   return canvas;
 }
 class Sky {
@@ -52,9 +116,11 @@ class Sky {
     this.canvas = canvas;
     this.height = this.target = 0;
     this.still = matchMedia("(prefers-reduced-motion: reduce)");
-    this.clouds = [puff(5), puff(23), puff(61), puff(90, true)];
-    this.last = 0;
+    this.clouds = [sheet(5), sheet(23), sheet(61)];
+    this.grain = grain();
     document.addEventListener("visibilitychange", () => this.run());
+    // Another display can need more pixels.
+    window.addEventListener("resize", () => this.run());
   }
   climb(to) {
     this.from = this.height;
@@ -67,23 +133,17 @@ class Sky {
     const step = (time) => {
       this.frame = null;
       if (document.hidden) return;
-      // 30 frames a second is enough for mist and stars.
-      if (time - this.last > 30) {
-        this.last = time;
-        const t = this.still.matches
-          ? 1
-          : Math.min(1, (time - (this.began ?? 0)) / 1400);
-        const ease = 1 - (1 - t) ** 3;
-        this.height =
-          (this.from ?? 0) + (this.target - (this.from ?? 0)) * ease;
-        this.draw(this.still.matches ? 52000 : time);
-        if (this.still.matches) return;
-      }
-      this.frame = requestAnimationFrame(step);
+      const t = this.still.matches
+        ? 1
+        : Math.max(0, Math.min(1, (time - (this.began ?? 0)) / 1400));
+      const from = this.from ?? 0;
+      this.height = from + (this.target - from) * (1 - (1 - t) ** 3);
+      this.draw();
+      if (t < 1) this.frame = requestAnimationFrame(step);
     };
     this.frame = requestAnimationFrame(step);
   }
-  draw(time) {
+  draw() {
     const { canvas, height: up } = this;
     const ratio = Math.min(2, devicePixelRatio) || 1;
     const width = Math.round(720 * ratio);
@@ -98,79 +158,67 @@ class Sky {
       mix(color, light[half + 1][i], t),
     );
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    let g = c.createLinearGradient(0, 0, 0, 470);
+    let g = c.createLinearGradient(0, 0, 0, 430);
     g.addColorStop(0, css(top));
-    g.addColorStop(0.55, css(middle));
+    g.addColorStop(0.6, css(middle));
     g.addColorStop(1, css(horizon));
     c.fillStyle = g;
     c.fillRect(0, 0, 720, 600);
-    const stars = 1 - smooth(0.1, 0.5, up);
+    const stars = 1 - smooth(0.05, 0.4, up);
     if (stars > 0)
-      for (let i = 0; i < 120; i++) {
-        const y = hash(i + 9) * 340;
-        const twinkle = 0.75 + 0.25 * Math.sin(time / 900 + i);
-        const size = hash(i + 200) > 0.93 ? 1.9 : 1.05;
-        c.fillStyle = `rgba(225,240,255,${stars * (0.2 + 0.7 * hash(i + 50)) * (1 - y / 400) * twinkle})`;
-        c.fillRect(hash(i) * 720, y + up * 90, size, size);
+      for (let i = 0; i < 64; i++) {
+        const y = hash(i + 9) * 250;
+        const shine = (0.12 + 0.5 * hash(i + 50) ** 2) * (1 - y / 290);
+        c.fillStyle = `rgba(225,234,248,${stars * shine})`;
+        c.beginPath();
+        c.arc(hash(i) * 720, y + up * 60, 0.45 + hash(i + 200) * 0.45, 0, 7);
+        c.fill();
       }
-    const glow = 330 - up * 60;
-    g = c.createRadialGradient(540, glow, 0, 540, glow, 380);
-    g.addColorStop(0, css(mix(horizon, [255, 255, 255], 0.5), 0.5));
+    // Light comes from behind the range, wide and low, never as a spot.
+    c.save();
+    c.translate(500, 372 + up * 20);
+    c.scale(1, 0.34);
+    g = c.createRadialGradient(0, 0, 0, 0, 0, 520);
+    g.addColorStop(0, css(mix(horizon, [255, 246, 232], 0.45), 0.42));
     g.addColorStop(1, css(horizon, 0));
     c.fillStyle = g;
-    c.fillRect(0, 0, 720, 600);
-    const fall = smooth(0.68, 1, up);
-    for (const [depth, row] of rows.entries()) {
-      const y = row.y + up * 26 * depth + fall * (120 + depth * 95);
-      const color = mix(
-        mix(horizon, middle, 0.35),
-        ink,
-        [0.2, 0.42, 0.63, 0.83, 0.97][depth],
-      );
+    c.fillRect(-520, -520, 1040, 1040);
+    c.restore();
+    // Climbing, the near ranges sink below you and the far ones stay in sight.
+    const above = smooth(0.62, 1, up);
+    for (const [depth, range] of ranges.entries()) {
+      const y = range.y + up * 14 * depth + above * depth * depth * 34;
+      const color = mix(mix(horizon, middle, 0.3), ink, range.near);
+      const air = mix(color, horizon, 0.34 * (1 - range.near));
       c.beginPath();
       c.moveTo(0, 600);
-      for (let i = 0; i <= 240; i++)
-        c.lineTo(i * 3, y - (row.heights[i] - 0.42) * row.tall * 1.5);
+      for (let i = 0; i <= 360; i++) c.lineTo(i * 2, y - range.heights[i]);
       c.lineTo(720, 600);
       c.closePath();
-      g = c.createLinearGradient(0, y - 80, 0, y + 130);
+      g = c.createLinearGradient(0, y - 100, 0, y + 70);
       g.addColorStop(0, css(color));
-      g.addColorStop(
-        1,
-        css(mix(color, horizon, depth < 4 ? 0.42 - depth * 0.08 : 0)),
-      );
+      g.addColorStop(1, css(air));
       c.fillStyle = g;
       c.fill();
-      c.strokeStyle = css(
-        mix(color, [255, 255, 255], 0.5),
-        0.34 - depth * 0.06,
-      );
-      c.lineWidth = 1;
-      c.stroke();
-      if (depth < 4 && up < 0.9) {
-        const drift = ((time / 1000) * (0.4 + depth * 0.35)) % 360;
-        c.globalAlpha = 0.13 * (1 - fall);
-        c.drawImage(this.clouds[3], drift - 240, y - 70, 560, 150);
-        c.drawImage(this.clouds[3], drift + 150, y - 60, 560, 150);
-        c.globalAlpha = 1;
-      }
     }
-    const cover = smooth(0.66, 0.98, up);
-    if (cover <= 0) return;
-    c.globalAlpha = cover;
-    for (let r = 0; r < 5; r++)
-      for (let i = 0; i < 6; i++) {
-        const scale = (0.9 + r * 0.32) * 0.8;
-        const x =
-          ((i * 190 + r * 83 + (time / 1000) * (2 + r * 2.2)) % 1140) - 330;
-        const y = 292 + r * 62 + (1 - cover) * 260;
-        c.drawImage(this.clouds[(i + r) % 3], x, y, 420 * scale, 200 * scale);
-      }
-    c.globalAlpha = 1;
-    g = c.createLinearGradient(0, 400, 0, 560);
-    g.addColorStop(0, "rgba(236,247,255,0)");
-    g.addColorStop(1, `rgba(236,247,255,${0.96 * cover})`);
-    c.fillStyle = g;
-    c.fillRect(0, 400, 720, 200);
+    if (above > 0) {
+      for (let r = 0; r < 4; r++)
+        for (let i = 0; i < 3; i++) {
+          const scale = 1 + r * 0.3;
+          const x = i * 300 - 260 + r * 97 - up * 40;
+          const y = 338 + r * 46 + (1 - above) * 190;
+          c.globalAlpha = above * (0.55 + r * 0.12);
+          c.drawImage(this.clouds[(i + r) % 3], x, y, 640 * scale, 160 * scale);
+        }
+      c.globalAlpha = 1;
+      g = c.createLinearGradient(0, 380, 0, 520);
+      g.addColorStop(0, "rgba(241,245,250,0)");
+      g.addColorStop(1, `rgba(241,245,250,${0.97 * above})`);
+      c.fillStyle = g;
+      c.fillRect(0, 380, 720, 220);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = this.grain.pattern ??= c.createPattern(this.grain, "repeat");
+    c.fillRect(0, 0, canvas.width, canvas.height);
   }
 }

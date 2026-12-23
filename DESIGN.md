@@ -71,13 +71,14 @@ Opensky’s own surfaces are always night blue with white text, in light mode an
 | Fields set into a surface | `well` |
 | Quiet buttons and their hover | `fill`, `fill-hover` |
 | The main button | `primary` with `on-light` text |
-| Switches that are on, a selected menu item, marks on the screen | `accent` |
+| Switches that are on, a selected menu item, the microphone button | `accent` |
+| Marks and the pointer, drawn over other apps | `mark`, with `mark-edge` and `mark-text` |
 | Listening, and the field you’re typing in | `ice` |
 | It worked | `ok` with a tick |
 | It needs you | `warn` with a dash |
 | Recording or destroying | `stop`, always with words |
 
-`sky` and `indigo` belong to the logo, the microphone button and glows. Never put small words on `sky`.
+`sky` and `indigo` belong to the logo and illustration. The app has one gradient, in the logo. Buttons and cards are flat, nothing glows, and nothing lifts under the pointer. Never put small words on `sky`.
 
 Red is rare on purpose. If something is merely off, it’s amber and there’s a way to turn it on.
 
@@ -87,23 +88,23 @@ Use the system font: San Francisco on a Mac, Segoe UI on Windows, the desktop’
 
 | Token | Size | Weight | Used for |
 | --- | --- | --- | --- |
-| `display` | 36 | 640 | One heading per setup screen |
-| `title` | 26 | 640 | Practice, the recommended choice |
-| `heading` | 17 | 630 | Headings in sheets and cards |
+| `display` | 36 | 600 | One heading per setup screen |
+| `title` | 26 | 600 | Practice, the recommended choice |
+| `heading` | 17 | 600 | Headings in sheets and cards |
 | `lead` | 16 | 400 | The sentence under a display heading |
 | `body` | 15 | 400 | Cards in setup |
 | `label` | 14 | 400, 600 on buttons | Bar, sheets, settings, menus |
 | `caption` | 13 | 400 | Second lines. The smallest allowed |
 
-Headings tighten slightly (−0.012 to −0.026 em). Numbers that change or line up use tabular figures. Keys and addresses use the system monospace font.
+Weights are 400, 500 and 600. Windows has two cuts of Segoe UI: Text for small sizes and Display for headings. Large headings tighten by 0.02 em, except in Chinese, Japanese and Korean. Numbers that change or line up use tabular figures. Keys and addresses use the system monospace font.
 
 ### Space, corners and depth
 
 Space in steps of 4: `4, 8, 12, 16, 20, 24, 40`. Text in setup starts 72 px from the left. Text in a sheet starts 16 px in.
 
-Corners get smaller as things nest: window 24, sheet 22, card 20, tile 14, control 10. Windows and Linux use tighter corners (8, 12, 8, 8, 6), set by the `.win` class. Don’t write platform corners by hand.
+Corners get smaller as things nest: window 24, sheet 22, card 20, tile 14, control 10. Windows and Linux use tighter corners (8, 8, 8, 8, 6), set by the `.win` class. Don’t write platform corners by hand.
 
-Opensky’s surfaces have a 1 px light edge and one soft shadow below. Nothing inside a surface has its own shadow except the main button and key caps.
+Opensky’s surfaces have a 1 px light edge and one soft shadow below. Nothing inside a surface has its own shadow except key caps. On Windows 11, Windows draws the corners, the edge and the shadow of every panel. [frame.js](app/frame.js) asks for them.
 
 ### Motion
 
@@ -120,7 +121,7 @@ With Reduce Motion on, things appear in place, the sky doesn’t move, and the v
 
 ### Icons
 
-Draw icons on a 24 px grid with a 1.8 px rounded line and no fill. Always pair an icon with words, except for these five: microphone, stop, back, close and settings. Those still need an accessible name.
+Draw icons on a 24 px grid with a rounded line and no fill. The line is 1.5 px at every size. Always pair an icon with words, except for these five: microphone, stop, back, close and settings. Those still need an accessible name.
 
 ## Accessibility
 

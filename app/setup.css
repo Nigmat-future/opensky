@@ -175,13 +175,9 @@ h1 {
   flex: 1;
 }
 .foot .btn {
-  box-shadow: 0 10px 26px -10px var(--color-glow);
   font-size: var(--size-body);
   min-height: 42px;
   padding: 8px 22px;
-}
-.foot .btn:disabled {
-  box-shadow: none;
 }
 .bright .foot .btn.pri {
   background: var(--color-accent);
@@ -240,34 +236,30 @@ h1 {
 
 /* Microphone */
 .micbig {
-  animation: call 2.2s ease-out infinite;
-  background: linear-gradient(
-    160deg,
-    var(--color-ice),
-    var(--color-sky) 55%,
-    var(--color-indigo)
-  );
+  animation: call 3.6s var(--ease-out) infinite;
+  background: var(--color-accent);
   border-radius: 50%;
   display: grid;
   height: 112px;
   place-items: center;
   position: relative;
-  transition: transform var(--motion-quick) var(--ease-out);
+  transition: background var(--motion-quick);
   width: 112px;
 }
 .micbig:hover {
-  transform: scale(1.05);
+  background: var(--color-sky);
 }
 .micbig svg {
-  width: 46px;
+  stroke-width: 2.5px;
+  width: 44px;
 }
 @keyframes call {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ice) 50%, transparent);
+    box-shadow: 0 0 0 0 var(--color-glow);
   }
-  70%,
+  60%,
   to {
-    box-shadow: 0 0 0 46px transparent;
+    box-shadow: 0 0 0 28px transparent;
   }
 }
 .micbig.no {
@@ -278,19 +270,19 @@ h1 {
 .micbig.no::after {
   background: var(--color-primary);
   border-radius: var(--radius-small);
-  box-shadow: 0 0 0 4px var(--color-off);
+  box-shadow: 0 0 0 3px var(--color-off);
   content: "";
-  height: 5px;
+  height: 3px;
   position: absolute;
   transform: rotate(45deg);
-  width: 62px;
+  width: 56px;
 }
 
 /* Things to say */
 .paper {
   background: var(--color-primary);
   border-radius: var(--radius-tile);
-  box-shadow: 0 30px 60px -20px var(--color-shadow);
+  box-shadow: 0 16px 40px -20px var(--color-shadow);
   color: var(--color-on-light);
   display: block;
   overflow: hidden;
@@ -344,22 +336,17 @@ h1 {
 }
 .way {
   align-items: center;
-  background: color-mix(in srgb, var(--color-surface-solid) 76%, transparent);
+  background: color-mix(in srgb, var(--color-surface-solid) 94%, transparent);
   border-radius: var(--radius-card);
   box-shadow: inset 0 0 0 1px var(--color-line);
   display: flex;
   gap: 16px;
   padding: 12px 18px;
   text-align: left;
-  transition:
-    box-shadow var(--motion-quick),
-    transform var(--motion-quick) var(--ease-out);
+  transition: box-shadow var(--motion-quick);
 }
 .way:hover {
-  box-shadow:
-    inset 0 0 0 1.5px var(--color-ice),
-    0 26px 44px -18px var(--color-shadow);
-  transform: translateY(-3px);
+  box-shadow: inset 0 0 0 1.5px var(--color-ice);
 }
 .way svg {
   color: var(--color-ice);
@@ -381,12 +368,7 @@ h1 {
 }
 .way.big {
   align-items: flex-start;
-  background: linear-gradient(
-    165deg,
-    var(--color-sky),
-    var(--color-accent) 55%,
-    var(--color-indigo)
-  );
+  background: var(--color-accent);
   flex-direction: column;
   grid-row: 1 / 4;
   padding: 26px;
@@ -407,7 +389,7 @@ h1 {
   margin-top: 4px;
 }
 .way em {
-  background: var(--color-fill-hover);
+  background: color-mix(in srgb, var(--color-surface-solid) 40%, transparent);
   border-radius: var(--radius-card);
   font-size: var(--size-caption);
   font-style: normal;
@@ -423,7 +405,7 @@ h1 {
 
 /* Cards */
 .card {
-  background: color-mix(in srgb, var(--color-surface-solid) 80%, transparent);
+  background: color-mix(in srgb, var(--color-surface-solid) 94%, transparent);
   border-radius: var(--radius-sheet);
   box-shadow: inset 0 0 0 1px var(--color-line);
   left: 72px;
@@ -489,15 +471,11 @@ h1 {
   top: 96px;
 }
 .kc {
-  background: linear-gradient(
-    175deg,
-    var(--color-primary),
-    var(--color-key-face)
-  );
+  background: var(--color-key-face);
   border-radius: var(--radius-sheet);
   box-shadow:
-    0 14px 0 var(--color-key-side),
-    0 40px 50px -8px var(--color-shadow);
+    0 4px 0 var(--color-key-side),
+    0 14px 28px -10px var(--color-shadow);
   color: var(--color-on-light);
   display: flex;
   flex: 1;
@@ -522,17 +500,15 @@ h1 {
   line-height: 1;
 }
 .kc.down {
-  box-shadow:
-    0 3px 0 var(--color-key-side),
-    0 0 70px var(--color-glow);
-  transform: translateY(11px);
+  box-shadow: 0 1px 0 var(--color-key-side);
+  transform: translateY(3px);
 }
 
 /* Ready */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(240px) scale(0.8);
+    transform: translateY(24px);
   }
 }
 .logo {

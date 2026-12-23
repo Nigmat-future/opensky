@@ -154,9 +154,11 @@ One thing to read, one thing to do. Content arrives in `arrive`, heading first. 
 
 `#scene` · see `welcome`, `ready`
 
-Drawn in code, with no image files. Four rows of peaks, stars, mist and clouds, all from one height between 0 and 1. At 0 it’s night at the foot of the mountains. At 1 it’s daylight above the clouds. Each setup step has a height, and the view climbs to it in `climb`.
+Drawn in code, with no image files. Four mountain ranges, haze and a sea of clouds, all from one height between 0 and 1. At 0 it’s night at the foot of the mountains. At 1 it’s daylight above the clouds. Each setup step has a height, and the view climbs to it in `climb`.
 
-A gradient behind the words keeps contrast at 4.5:1 or better at every height. Draw at 30 frames a second while moving and stop drawing when still or hidden. Reduce Motion: jump to the height. If drawing fails, a plain gradient takes its place.
+Every summit is placed by hand, and the highest one stays right of the words. A range is one shape in one color, paler the farther away it is. No outlines, and nothing twinkles or drifts.
+
+A gradient behind the words keeps contrast at 4.5:1 or better at every height. Draw while the view climbs and stop when it’s still or hidden. Reduce Motion: jump to the height. If drawing fails, a plain gradient takes its place.
 
 ## Altimeter
 
@@ -168,13 +170,13 @@ Shows progress without “Step 3 of 7”. Ticks down the left edge, one tall tic
 
 `.way` · see `ai`
 
-One large card with the recommendation, 1.12 times as wide as the three beside it. The large card has the brand gradient, “Best for most people” and a `title` heading. Small ones have a 26 icon, a `heading` and one `caption`. Clicking goes straight there. There’s no “select, then Continue”.
+One large card with the recommendation, 1.12 times as wide as the three beside it. The large card is `accent`, “Best for most people” and a `title` heading. Small ones have a 26 icon, a `heading` and one `caption`. Clicking goes straight there. There’s no “select, then Continue”.
 
 ## Microphone button
 
 `.micbig` · see `mic`, `off-mic`
 
-112 round, brand gradient, with a ring that spreads out every 2.2 seconds until it’s pressed. Does the same as the main button below it. Off: gray with a line through it and no ring. Reduce Motion: a still ring.
+112 round, `accent`, with a faint ring that spreads out every 3.6 seconds until it’s pressed. Does the same as the main button below it. Off: gray with a line through it and no ring. Reduce Motion: a still ring.
 
 ## Card
 
@@ -194,7 +196,7 @@ Recognition happens on the computer, from the start of the key. Nothing is sent 
 
 `.kc` in setup, `.caps` in Settings · see `shortcut`, `settings-shortcut`
 
-Light keys with a side you can see. Labels match the keyboard: “control” and “space” on a Mac, “Ctrl” and “Space” on Windows. They move down 11 when the real key is pressed. In setup they can also be clicked.
+Light keys with a side you can see. Labels match the keyboard: “control” and “space” on a Mac, “Ctrl” and “Space” on Windows. They move down 3 when the real key is pressed. In setup they can also be clicked.
 
 ## Permission helper
 
@@ -282,7 +284,7 @@ A small lock and one sentence that says who receives what. Green when it stays p
 
 `.mk` · `.mk.pt` pointer, `.mk.bx` box, `.mk.li` underline, `.mk.nu` number · see `mark-label`, `mark-numbers`
 
-Drawn over other apps, so they need to stand out on any background: `accent` with a white 2 px edge and a soft shadow.
+Drawn over other apps, so they need to stand out on any background: `mark` with a white 2 px edge and a soft shadow.
 
 | Mark | Size | Place |
 | --- | --- | --- |
