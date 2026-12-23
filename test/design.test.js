@@ -96,8 +96,9 @@ test("links in the design documents work", () => {
 });
 
 test("text can be read", () => {
-  const parse = (name) => {
-    const hex = tokens.color[name].$value.slice(1);
+  const parse = (name, scheme) => {
+    const token = tokens.color[name];
+    const hex = (token[scheme] ?? token.$value).slice(1);
     const [r, g, b, a = 255] = hex.match(/../g).map((n) => parseInt(n, 16));
     return { rgb: [r, g, b], alpha: a / 255 };
   };
@@ -108,23 +109,25 @@ test("text can be read", () => {
       .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
   const over = ({ rgb, alpha }, below) =>
     rgb.map((n, i) => n * alpha + below[i] * (1 - alpha));
-  for (const [text, background, least] of tokens.contrast.pairs) {
-    // Surfaces are nearly solid. Whichever window is behind them, text must pass.
-    for (const behind of [
-      [255, 255, 255],
-      [0, 0, 0],
-    ]) {
-      const back = over(parse(background), behind);
-      const [low, high] = [light(over(parse(text), back)), light(back)].sort(
-        (a, b) => a - b,
-      );
-      const ratio = (high + 0.05) / (low + 0.05);
-      assert.ok(
-        ratio >= least,
-        `${text} on ${background} is ${ratio.toFixed(2)}:1. It needs ${least}:1.`,
-      );
+  for (const [text, background, least] of tokens.contrast.pairs)
+    for (const scheme of ["$value", "light"]) {
+      // Surfaces are nearly solid. Whichever window is behind them, text must pass.
+      for (const behind of [
+        [255, 255, 255],
+        [0, 0, 0],
+      ]) {
+        const back = over(parse(background, scheme), behind);
+        const [low, high] = [
+          light(over(parse(text, scheme), back)),
+          light(back),
+        ].sort((a, b) => a - b);
+        const ratio = (high + 0.05) / (low + 0.05);
+        assert.ok(
+          ratio >= least,
+          `${text} on ${background} is ${ratio.toFixed(2)}:1 (${scheme}). It needs ${least}:1.`,
+        );
+      }
     }
-  }
   for (const [name, { $value }] of Object.entries(tokens.size))
     if (!name.startsWith("$") && name !== "system")
       assert.ok(parseFloat($value) >= 13, `${name} is smaller than 13px.`);

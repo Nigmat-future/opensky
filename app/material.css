@@ -1,0 +1,12 @@
+/* Added to a panel when Windows puts acrylic or Mica behind it. The tint keeps
+   words clear on any window. People who turn transparency off, or ask for more
+   contrast, get the solid surface from ui.css instead. */
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+  :root:root {
+    --surface: var(--color-tint);
+  }
+  /* Mica is never see-through, so it needs no tint. */
+  :root:root #win {
+    background: none;
+  }
+}

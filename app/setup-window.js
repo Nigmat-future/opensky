@@ -97,6 +97,7 @@ class Setup {
       if (win && !win.isDestroyed()) win.webContents.send("setup", name, data);
   }
   create(file, options) {
+    const kind = file === "setup" ? "mica" : "acrylic";
     const win = new BrowserWindow({
       frame: false,
       transparent: true,
@@ -104,7 +105,7 @@ class Setup {
       maximizable: false,
       fullscreenable: false,
       hasShadow: mac,
-      ...framed(),
+      ...framed(kind),
       show: false,
       title: "Opensky",
       webPreferences: {
@@ -114,7 +115,7 @@ class Setup {
       },
       ...options,
     });
-    frameWindow(win);
+    frameWindow(win, kind);
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (event) => event.preventDefault());
     win.loadFile(path.join(__dirname, file + ".html"));

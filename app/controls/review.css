@@ -51,9 +51,9 @@ section {
   object-fit: contain;
 }
 #ring {
-  border: 3px solid var(--color-sky);
+  border: 3px solid var(--color-mark);
   border-radius: var(--radius-control);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-mark-edge);
   height: 40px;
   position: absolute;
   transform: translate(-50%, -50%);

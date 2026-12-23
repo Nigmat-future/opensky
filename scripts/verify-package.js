@@ -80,6 +80,7 @@ function verifyResources(root, electronPlatformName, cpu, projectDir) {
     "/app/menu-preload.js",
     "/app/tokens.css",
     "/app/frame.css",
+    "/app/material.css",
     "/app/controls/mac.js",
     "/app/controls/linux.js",
     "/app/controls/windows.js",

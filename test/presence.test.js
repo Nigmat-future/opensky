@@ -153,6 +153,7 @@ function trayMenu() {
           send: (_, data) => sent.push([this, data.items[0].id]),
         });
         setAlwaysOnTop() {}
+        setBackgroundMaterial() {}
         setVisibleOnAllWorkspaces() {}
         load = Promise.withResolvers();
         loadFile() {

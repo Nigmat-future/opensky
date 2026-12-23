@@ -7,11 +7,18 @@ const { EventEmitter } = require("node:events");
 const vm = require("node:vm");
 
 // The real module with a chosen system and a DWM that only records its calls.
-function load({ platform, release, dwm = () => 0, missing = false }) {
+function load({
+  platform,
+  release,
+  dwm = () => 0,
+  missing = false,
+  dark = true,
+}) {
   const file = path.join(__dirname, "../app/frame.js");
   const calls = [];
   const module = { exports: {} };
   const fake = {
+    electron: { nativeTheme: { shouldUseDarkColors: dark } },
     "node:fs": fs,
     "node:path": path,
     "node:os": { ...os, release: () => release },
@@ -38,13 +45,17 @@ function fakeWindow() {
   const styles = [];
   const handle = Buffer.alloc(8);
   handle.writeBigInt64LE(42n);
-  return {
+  const materials = [];
+  return Object.assign(new EventEmitter(), {
     styles,
+    materials,
+    isDestroyed: () => false,
+    setBackgroundMaterial: (kind) => materials.push(kind),
     getNativeWindowHandle: () => handle,
     webContents: Object.assign(new EventEmitter(), {
       insertCSS: async (css) => styles.push(css),
     }),
-  };
+  });
 }
 
 test("Windows 11 draws the corners, edge and shadow of a panel", () => {
@@ -56,7 +67,10 @@ test("Windows 11 draws the corners, edge and shadow of a panel", () => {
   assert.equal(options.transparent, false);
   // A default frame would catch clicks a few pixels outside the panel.
   assert.equal(options.thickFrame, false);
-  assert.match(options.backgroundColor, /^#[\da-f]{6}$/);
+  // Acrylic or Mica only shows through a window without a color of its own.
+  assert.equal(options.backgroundMaterial, "acrylic");
+  assert.equal(options.backgroundColor, "#00000000");
+  assert.equal(framed("mica").backgroundMaterial, "mica");
   const win = fakeWindow();
   assert.equal(frameWindow(win), win);
   assert.equal(calls.length, 1);
@@ -65,8 +79,41 @@ test("Windows 11 draws the corners, edge and shadow of a panel", () => {
   win.webContents.emit("dom-ready");
   win.webContents.emit("dom-ready");
   // A reload loses the page's extra styles, so every load adds them again.
-  assert.equal(win.styles.length, 2);
+  assert.equal(win.styles.length, 4);
+  assert.match(win.styles[1], /--color-tint/);
   assert.match(win.styles[0], /border-radius: 0/);
+});
+
+test("a panel keeps its material after it loses the keyboard", () => {
+  const { frameWindow } = load({ platform: "win32", release: "10.0.22631" });
+  const bar = fakeWindow();
+  frameWindow(bar);
+  bar.emit("blur");
+  assert.deepEqual(bar.materials, ["none", "acrylic"]);
+  bar.emit("hide");
+  assert.deepEqual(bar.materials, ["none", "acrylic", "none", "acrylic"]);
+  const setup = fakeWindow();
+  frameWindow(setup, "mica");
+  setup.emit("hide");
+  assert.deepEqual(setup.materials, ["none", "mica"]);
+});
+
+test("the first Windows 11 gets the frame, on a solid surface", () => {
+  const system = { platform: "win32", release: "10.0.22000" };
+  const colors = [true, false].map((dark) => {
+    const { framed, frameWindow } = load({ ...system, dark });
+    const options = framed();
+    assert.equal(options.transparent, false);
+    assert.equal(options.backgroundMaterial, undefined);
+    const win = fakeWindow();
+    frameWindow(win);
+    win.webContents.emit("dom-ready");
+    win.emit("hide");
+    assert.deepEqual([win.styles.length, win.materials.length], [1, 0]);
+    return options.backgroundColor;
+  });
+  assert.match(colors[0], /^#[\da-f]{6}$/);
+  assert.notEqual(colors[0], colors[1]);
 });
 
 test("other systems keep the see-through window", () => {
@@ -81,7 +128,11 @@ test("other systems keep the see-through window", () => {
     const win = fakeWindow();
     frameWindow(win);
     win.webContents.emit("dom-ready");
-    assert.deepEqual([calls.length, win.styles.length], [0, 0]);
+    win.emit("hide");
+    assert.deepEqual(
+      [calls.length, win.styles.length, win.materials.length],
+      [0, 0, 0],
+    );
   }
 });
 

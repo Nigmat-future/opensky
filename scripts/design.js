@@ -12,6 +12,7 @@ const groups = ["color", "size", "space", "radius", "motion", "ease"];
 function css(tokens) {
   const base = [];
   const windows = [];
+  const light = [];
   for (const group of groups) {
     for (const [name, token] of Object.entries(tokens[group])) {
       if (name.startsWith("$")) continue;
@@ -21,11 +22,17 @@ function css(tokens) {
       base.push(`  --${group}-${name}: ${value};`);
       if (token.windows)
         windows.push(`  --${group}-${name}: ${token.windows};`);
+      if (token.light) light.push(`    --${group}-${name}: ${token.light};`);
     }
   }
   return `/* Generated from design/tokens.json by \`npm run design\`. Do not edit. */
 :root {
 ${base.join("\n")}
+}
+@media (prefers-color-scheme: light) {
+  :root {
+${light.join("\n")}
+  }
 }
 .win {
 ${windows.join("\n")}
@@ -36,6 +43,11 @@ ${windows.join("\n")}
 function inject(html, text) {
   const pattern = /( *)\/\* tokens:start \*\/[\s\S]*?\/\* tokens:end \*\//;
   if (!pattern.test(html)) throw Error("The prototype lost its token markers.");
+  // The prototype is drawn on a dark stage, whatever the system uses.
+  text = text.replace(
+    /@media \(prefers-color-scheme: light\) \{[\s\S]*?\n\}\n/,
+    "",
+  );
   return html.replace(pattern, (_, indent) =>
     `/* tokens:start */\n${text}/* tokens:end */`
       .split("\n")

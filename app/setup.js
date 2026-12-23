@@ -2,7 +2,6 @@
 // Every “no” and every failure has a way back.
 const $ = (id) => document.getElementById(id);
 const view = $("view");
-const scene = new Sky($("sky"));
 $("close").append(draw("close"));
 
 let prefs,
@@ -27,20 +26,6 @@ const here = () =>
         ? "this PC"
         : "this computer",
   );
-const heights = {
-  welcome: 0,
-  mic: 0.12,
-  voice: 0.12,
-  ai: 0.24,
-  chatgpt: 0.24,
-  local: 0.24,
-  key: 0.24,
-  server: 0.24,
-  access: 0.36,
-  shortcut: 0.47,
-  practice: 0.56,
-  ready: 1,
-};
 const path = () => [
   "welcome",
   "mic",
@@ -133,8 +118,6 @@ function go(next, problem = "") {
   trouble = problem;
   step = next;
   if (next !== "access" || problem) accessChecked = false;
-  scene.climb(heights[next]);
-  $("win").classList.toggle("bright", next === "ready");
   rail();
   sky.send("step", next);
   screens[next]();
