@@ -291,6 +291,33 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          # Work around electron-builder's nsis@1.2.1 makensis.cmd batch quoting bug
+          # by pointing ELECTRON_BUILDER_NSIS_DIR directly to the bundle dir containing Bin\makensis.exe.
+          $nsisFile = Join-Path $env:RUNNER_TEMP "nsis-dir.txt"
+          $env:NSIS_DIR_FILE = $nsisFile
+          node -e '
+          const path = require("node:path");
+          const fs = require("node:fs");
+          const { getMakeNsisPath } = require("./node_modules/app-builder-lib/out/toolsets/windows");
+          (async () => {
+            const tool = await getMakeNsisPath("1.2.1");
+            const root = path.dirname(tool.path);
+            for (const entry of fs.readdirSync(root, { recursive: true })) {
+              if (/[\\\/]Bin[\\\/]makensis\.exe$/i.test(String(entry)) || /^Bin[\\\/]makensis\.exe$/i.test(String(entry))) {
+                const full = path.join(root, String(entry));
+                fs.writeFileSync(process.env.NSIS_DIR_FILE, path.dirname(path.dirname(full)), "utf8");
+                return;
+              }
+            }
+            throw new Error("Could not find Bin/makensis.exe inside " + root);
+          })();
+          '
+          $nsisDir = (Get-Content -LiteralPath $nsisFile -Raw).Trim()
+          if (-not $nsisDir -or -not (Test-Path -LiteralPath (Join-Path $nsisDir "Bin\makensis.exe"))) {
+            throw "Failed to resolve direct makensis.exe directory: $nsisDir"
+          }
+          $env:ELECTRON_BUILDER_NSIS_DIR = $nsisDir
+          Write-Host "Using direct makensis.exe from $nsisDir"
           npx electron-builder --win nsis --x64 --publish never
 
       - name: Verify packaged app, updater manifest and SHA-512 checksums
